@@ -1,0 +1,53 @@
+{
+  "_doc": [
+    "ZAT 專用 hook（2026-10-06 自 ~/.claude/settings.json 搬出）：zat_inbox_poll.sh 只在 ZAT 隊長／隊員 session 需要，",
+    "原本掛全域時每個非 ZAT session 的每次工具呼叫都付一次 bash 冷啟動（60 天累計 1,617,842 次、平均 1,053 ms）。",
+    "喚醒路徑：claude_main_wrapper.sh（隊長）與 zat/teamops.py add()/resume()（隊員）啟動 claude 時帶 --settings 本檔；",
+    "--settings 與全域 settings.json 是合併（實測 2026-10-06：旗標檔的 hook 有執行、全域 SessionEnd hook 仍在）。",
+    "健康訊號：隊員收不到 tell/send 訊息＝本檔沒被帶上；zat hook-poll 的節流檔 ~/.claude/.zat_poll_last_* 不再更新。",
+    "回滾：把下面兩段貼回 ~/.claude/settings.json 的 UserPromptSubmit／PreToolUse，並移除三處 --settings。",
+    "2026-10-21 permissions.deny 禁 Agent/Task/TeamCreate：ZAT 內原生子代理本來就被 guard-team-mode.sh 擋，隊員照全域規則先叫一次再吃 hook error；",
+    "deny 讓模型根本看不到這些工具（實測 claude -p --settings：無 deny 列出 Agent、有 deny 不列出），不再出錯誤訊息。回滾：刪 permissions 段。",
+    "2026-10-31 token 瘦身：本檔＝隊員專用（teamops.py add/resume 帶入），隊長用 zat_lead.settings.json（claude_main_wrapper.sh:541）。使用者要求每個隊員完整戰鬥力＝能力與單一 agent 相同，故 deny 只保留 ZAT 架構本來就禁的 Agent/Task/TeamCreate（guard-team-mode.sh 也會擋；B794 歷史呼叫全被擋）。Codex 第三輪指出『歷史零使用不等於不需要』，原先多 deny 的 Artifact/Workflow/ScheduleWakeup/ReportFindings 等已全部放回。節省只來自 claudeMdExcludes：排除與 ZAT 工作無關的 5 份 rules（絕對正斜線路徑逐檔，實測 --settings 層有效、與專案 settings.local.json 的排除會合併）。Vivado/Xilinx 三檔由各專案 .claude/settings.local.json 依專案類型排除。",
+    "⚠️ JSON 寫壞＝CC 只印一行 stderr、本檔所有 hook 與 deny 靜默失效；改完必跑 python -m json.tool。hooks/permissions/claudeMdExcludes 三段兩檔必須一致。回滾：.bak_20261031_tokendiet 蓋回並重啟隊員。"
+  ],
+  "permissions": {
+    "deny": [
+      "Agent",
+      "Task",
+      "TeamCreate"
+    ]
+  },
+  "claudeMdExcludes": [
+    "C:/Users/your-user/.claude/rules/context-economy.md",
+    "C:/Users/your-user/.claude/rules/precision-intake-and-refinement-gate.md",
+    "C:/Users/your-user/.claude/rules/new-mechanism-gate.md",
+    "C:/Users/your-user/.claude/rules/daily-behaviors.md",
+    "C:/Users/your-user/.claude/rules/subagent-model-selection.md"
+  ],
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash /c/Users/your-user/agent-team/hooks/zat_inbox_poll.sh",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Edit|Write|Grep|Glob|Task|TodoWrite",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash /c/Users/your-user/agent-team/hooks/zat_inbox_poll.sh",
+            "timeout": 8
+          }
+        ]
+      }
+    ]
+  }
+}

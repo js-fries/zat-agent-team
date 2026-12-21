@@ -1,0 +1,46 @@
+{
+  "_doc": [
+    "ZAT 隊長專用（2026-10-31 自 zat_hooks.settings.json 分出；claude_main_wrapper.sh:541 帶入）。permissions/claudeMdExcludes/hooks 與隊員檔完全相同，改一份要同步另一份。",
+    "說明見 zat_hooks.settings.json 的 _doc。回滾：wrapper 第 541 行改回 zat_hooks.settings.json、刪本檔。",
+    "⚠️ JSON 寫壞＝CC 只印一行 stderr、本檔所有 hook 與 deny 靜默失效；改完必跑 python -m json.tool。hooks/permissions/claudeMdExcludes 三段兩檔必須一致。回滾：.bak_20261031_tokendiet 蓋回並重啟隊員。"
+  ],
+  "permissions": {
+    "deny": [
+      "Agent",
+      "Task",
+      "TeamCreate"
+    ]
+  },
+  "claudeMdExcludes": [
+    "C:/Users/your-user/.claude/rules/context-economy.md",
+    "C:/Users/your-user/.claude/rules/precision-intake-and-refinement-gate.md",
+    "C:/Users/your-user/.claude/rules/new-mechanism-gate.md",
+    "C:/Users/your-user/.claude/rules/daily-behaviors.md",
+    "C:/Users/your-user/.claude/rules/subagent-model-selection.md"
+  ],
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash /c/Users/your-user/agent-team/hooks/zat_inbox_poll.sh",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Edit|Write|Grep|Glob|Task|TodoWrite",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash /c/Users/your-user/agent-team/hooks/zat_inbox_poll.sh",
+            "timeout": 8
+          }
+        ]
+      }
+    ]
+  }
+}
