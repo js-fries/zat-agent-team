@@ -41,7 +41,7 @@ echo "$LS_OUT" | grep -qiE "No active|Created|EXITED" \
     || log_fail "list-sessions 失敗: $LS_OUT"
 
 # 6. 套件腳本語法
-for f in ${ZAT_ROOT}/scripts/*.sh ${ZAT_ROOT}/hooks/*.sh ${ZAT_ROOT}/lib/*.sh; do
+for f in "${ZAT_ROOT}"/scripts/*.sh "${ZAT_ROOT}"/hooks/*.sh "${ZAT_ROOT}"/lib/*.sh; do
     [ -f "$f" ] || continue
     bash -n "$f" 2>/dev/null && log_ok "bash -n $(basename "$f")" || log_fail "語法錯誤: $f"
 done

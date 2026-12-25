@@ -300,8 +300,8 @@ def _report_rule() -> str:
 
 def _reply_env() -> str:
     if _short_reply():
-        return f"export ZAT_REPLY_HINT=short; export ZAT_ROOT={_ZAT_ROOT}; export PATH={_ZAT_ROOT}/scripts:$PATH; "
-    return f"export ZAT_REPLY_HINT=full; export ZAT_ROOT={_ZAT_ROOT}; "
+        return f"export ZAT_REPLY_HINT=short; export ZAT_ROOT={shlex.quote(_ZAT_ROOT)}; export PATH={shlex.quote(_ZAT_ROOT + '/scripts')}:$PATH; "
+    return f"export ZAT_REPLY_HINT=full; export ZAT_ROOT={shlex.quote(_ZAT_ROOT)}; "
 
 
 def _role_text(name: str, nonce: str, main_cwd: str, branch: str, work_dir: str) -> str:
@@ -735,7 +735,7 @@ def _add_impl(session: str, name: str, model: str = "sonnet", no_wait: bool = Fa
                   # coder/tester/integrator）——與各專案 .claude/continuity.json 的 roles
                   # 鍵值本來就約定同名，不需另外映射。
                   f"export CLAUDE_CONTINUITY_ROLE={shlex.quote(name)}; "
-                  f"claude --session-id {tm_session_id} --model {shlex.quote(model)} {_mcp} --settings {_ZAT_ROOT}/hooks/zat_hooks.settings.json "  # [claude code 2026-10-06] zat 輪詢 hook 改由本旗標檔帶入（已自全域 settings.json 移除）
+                  f"claude --session-id {tm_session_id} --model {shlex.quote(model)} {_mcp} --settings {shlex.quote(_ZAT_ROOT + '/hooks/zat_hooks.settings.json')} "  # [claude code 2026-10-06] zat 輪詢 hook 改由本旗標檔帶入（已自全域 settings.json 移除）
                   
                   f"--dangerously-skip-permissions "
                   f"--append-system-prompt \"$(cat '{_unix_path(rolefile)}')\"{init_prompt}")
@@ -2028,7 +2028,7 @@ def resume(session: str, from_session: str | None = None,
                       f"export ZAT_BACKEND={_be(session).name()}; {_reply_env()}"
                       # 同 add()（2026-08-25）：續航 manifest 角色綁定，resume 沿用同一個 name。
                       f"export CLAUDE_CONTINUITY_ROLE={shlex.quote(name)}; "
-                      f"claude --session-id {new_sid} --model {shlex.quote(model)} {mcp_flag} --settings {_ZAT_ROOT}/hooks/zat_hooks.settings.json "  # [claude code 2026-10-06] zat 輪詢 hook 改由本旗標檔帶入（已自全域 settings.json 移除）
+                      f"claude --session-id {new_sid} --model {shlex.quote(model)} {mcp_flag} --settings {shlex.quote(_ZAT_ROOT + '/hooks/zat_hooks.settings.json')} "  # [claude code 2026-10-06] zat 輪詢 hook 改由本旗標檔帶入（已自全域 settings.json 移除）
                       
                       f"--dangerously-skip-permissions "
                       f"--append-system-prompt \"$(cat '{_unix_path(rolefile)}')\"{init_prompt}")

@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import time
 import uuid
 
@@ -46,7 +47,7 @@ def dispatch(session, agent, message, deliver):
     row = dict(task_id=key, agent=agent, created=time.time(), state="pending")
     _store(path, row)
     print(f"[zat] task_id={key}")
-    prompt = (f"[接單請先執行 python {_zat_py_unix()} ack {key}"
+    prompt = (f"[接單請先執行 python {shlex.quote(_zat_py_unix())} ack {key}"
               "，成功後勿另發接單訊息，完成仍須回報] ")
     rc = deliver(session, agent, prompt + message)
     if rc:

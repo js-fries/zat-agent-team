@@ -13,7 +13,7 @@
 layout {
     tab name="main" {
         pane command="bash" {
-            args "scripts/claude_main_wrapper.sh"
+            args "-lc" "exec bash \"${ZAT_ROOT:-$HOME/agent-team}/scripts/claude_main_wrapper.sh\""
         }
     }
 }

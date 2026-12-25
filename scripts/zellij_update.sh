@@ -91,8 +91,8 @@ if bash "$SMOKE"; then
     echo -e "\033[32m更新成功\033[0m: $CURRENT → $NEW_VER"
     echo "ZJSTATUS success $CURRENT -> $NEW_VER"
     # 更新 VERSION
-    sed -i "s/^zellij_verified=.*/zellij_verified=$NEW_VER/" ${ZAT_ROOT}/VERSION
-    sed -i "s/^last_verified_date=.*/last_verified_date=$(date +%Y-%m-%d)/" ${ZAT_ROOT}/VERSION
+    sed -i "s/^zellij_verified=.*/zellij_verified=$NEW_VER/" "${ZAT_ROOT}/VERSION"
+    sed -i "s/^last_verified_date=.*/last_verified_date=$(date +%Y-%m-%d)/" "${ZAT_ROOT}/VERSION"
 else
     echo ""
     echo -e "\033[31mSmoke test 失敗，自動回滾\033[0m"

@@ -172,7 +172,7 @@ case "$MODE" in
     exit 0
     ;;
 --hard)
-    $HOME/bin/zellij.exe kill-all-sessions -y 2>/dev/null || true
+    "$HOME/bin/zellij.exe" kill-all-sessions -y 2>/dev/null || true
     pkill -f "claude-peers-mcp" 2>/dev/null || true
     pwsh -NoLogo -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | Where-Object { \$_.CommandLine -match 'anthropic-ai.claude-code.*cli\.js' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force -ErrorAction SilentlyContinue }" 2>/dev/null || true
     pwsh -NoLogo -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='bash.exe'\" | Where-Object { \$_.CommandLine -match 'pane_enter_watchdog' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force -ErrorAction SilentlyContinue }" 2>/dev/null || true
@@ -182,7 +182,7 @@ case "$MODE" in
     ;;
 *)
     echo "[1/5] kill all zellij..."
-    $HOME/bin/zellij.exe kill-all-sessions -y 2>/dev/null || true
+    "$HOME/bin/zellij.exe" kill-all-sessions -y 2>/dev/null || true
     echo "[2/5] kill broker..."
     pkill -f "claude-peers-mcp" 2>/dev/null || true
     echo "[3/5] kill all claude CLIs..."

@@ -20,7 +20,7 @@ export LANG=C.UTF-8
 # ZAT_ROOT：本 repo 根目錄（環境變數 ZAT_ROOT 可覆寫；否則以本腳本位置推導，不再寫死部署路徑）
 ZAT_ROOT="${ZAT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 ZJ=$HOME/bin/zellij.exe
-source ${ZAT_ROOT}/lib/zj_action.sh
+source "${ZAT_ROOT}/lib/zj_action.sh"
 # log 路徑加 session 後綴：避免兩個 zellij session 並發寫亂同一檔案
 SESSION_TAG="${ZELLIJ_SESSION_NAME:-no_session}"
 LOG="$HOME/.claude/.pane_enter_watchdog_${SESSION_TAG}.log"

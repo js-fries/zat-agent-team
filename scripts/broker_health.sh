@@ -22,8 +22,8 @@ while :; do
     if [ "$code" != "200" ]; then
         _log "broker down (http=${code:-none})，嘗試自動拉起"
         # 用 bun 直接拉 broker（MCP 端會 lazy 拉，這裡是補刀）
-        if command -v bun >/dev/null 2>&1 && [ -f $HOME/claude-peers-mcp/broker.ts ]; then
-            nohup bun $HOME/claude-peers-mcp/broker.ts >/dev/null 2>&1 &
+        if command -v bun >/dev/null 2>&1 && [ -f "$HOME/claude-peers-mcp/broker.ts" ]; then
+            nohup bun "$HOME/claude-peers-mcp/broker.ts" >/dev/null 2>&1 &
             disown
             _log "spawn bun broker.ts pid=$!"
         fi

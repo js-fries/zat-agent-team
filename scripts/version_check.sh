@@ -23,5 +23,5 @@ echo "$TODAY" > "$CACHE"
 
 if [ "$CURRENT" != "$LATEST" ]; then
     echo -e "\033[33m[zellij update]\033[0m 目前 $CURRENT → 新版 $LATEST"
-    echo "  更新指令：bash ${ZAT_ROOT}/scripts/zellij_update.sh"
+    echo "  更新指令：bash \"${ZAT_ROOT}/scripts/zellij_update.sh\""
 fi
