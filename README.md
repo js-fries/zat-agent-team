@@ -1,3 +1,5 @@
+中文 | [English](#english)
+
 # ZAT — Zellij Agent Team
 
 ZAT（Zellij Agent Team）是一套讓 Claude Code agent team 在 Zellij 終端多工器上運作的「掛載式」實作，與 zellij binary 解耦，升級 zellij 不會洗掉設定。它提供固定前綴的訊息收發、隊長巡邏、斷點自壓縮與以重建為基礎的團隊恢復，讓多個 agent 在同一個終端工作區裡長期協作。
@@ -44,6 +46,61 @@ bash scripts/zellij_update.sh
 ## 恢復設定
 
 若 `.claude/` 的 shim 被洗掉，重建 shim：
+
+```bash
+bash scripts/install_shims.sh
+```
+
+---
+
+<a name="english"></a>
+
+# ZAT — Zellij Agent Team (English)
+
+ZAT (Zellij Agent Team) is a "mount-on" implementation that lets a Claude Code agent team run on the Zellij terminal multiplexer. It is decoupled from the zellij binary, so upgrading zellij does not wipe its configuration. It provides fixed-prefix message sending and receiving, captain patrols, breakpoint self-compaction, and reconstruction-based team recovery, so multiple agents can collaborate over the long term inside one terminal workspace.
+
+## Prerequisite: Download Zellij First
+
+ZAT runs mounted on top of Zellij. **Please download and install Zellij before use:**
+
+- Official download: [zellij.dev](https://zellij.dev) (or the releases of `zellij-org/zellij` on GitHub)
+- Zellij version verified compatible with this package: **0.45.1** (see `VERSION`)
+- If Zellij is not on the default path, set the environment variable `ZAT_ZELLIJ` to point to the zellij executable
+
+Before updating ZAT, please read the [version check procedure](AGENTS.md) and run `python scripts/zat_version.py`. See the [changelog](CHANGELOG.md) for past changes.
+
+## Directory Structure
+
+| Path | Description |
+|------|------|
+| **scripts/** | Main wrapper, member management, version check, update scripts |
+| **hooks/** | Claude Code hooks implementation (forwarded by the shims under `.claude/`) |
+| **layouts/** | zellij layout (**claude-solo.kdl**) |
+| **lib/** | Shared helpers (**zj_action.sh** wraps the action API) |
+| **smoke-test.sh** | Verifies zellij + package compatibility |
+| **VERSION** | The Zellij version verified compatible |
+
+## Reference Relationships
+
+- The panes of **layout claude-solo.kdl** (`layouts/`) call `scripts/claude_main_wrapper.sh` directly. zellij resolves layouts by name; the actual location it reads from is zellij's layout directory (`~/.config/zellij/layouts/`) — copy or symlink `layouts/claude-solo.kdl` into that directory before use; the **`.claude/zellij/layouts/`** location is deprecated
+- The hook paths in **`.claude/settings.json`** point to the shims under `.claude/` (created by `scripts/install_shims.sh`), and the shims in turn exec into this repo's `hooks/`
+- Paths never hardcode the deployment location: shell scripts derive the repo root from their own location (the `ZAT_ROOT` environment variable can override it), and user-level state files always live under `$HOME/.claude/`
+
+## Updating zellij
+
+```bash
+bash scripts/zellij_update.sh
+```
+
+It will: back up the binary → download the new version → replace → smoke test → **automatically roll back on failure**.
+
+## Version Notice at Startup
+
+**claude_main_wrapper.sh** calls **version_check.sh** in the background at startup (at most once per day); when a new version is available it only prints a yellow notice and does not block.
+
+## Restoring the Configuration
+
+If the shims under `.claude/` get wiped, rebuild the shims:
 
 ```bash
 bash scripts/install_shims.sh
