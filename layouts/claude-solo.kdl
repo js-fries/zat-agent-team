@@ -7,8 +7,8 @@
 // 安裝：zellij 以「名稱」解析 layout，實際讀取位置是 zellij 的 layout 目錄
 // （~/.config/zellij/layouts/）。使用前請把本檔複製或 symlink 到該目錄：
 //   cp layouts/claude-solo.kdl ~/.config/zellij/layouts/
-// pane 指令以 repo 根目錄為相對基準；若啟動 zellij 時的 cwd 不在 repo 根目錄，
-// 請把下方 args 改成 claude_main_wrapper.sh 的絕對路徑。
+// pane 指令透過 ${ZAT_ROOT:-$HOME/agent-team} 定位 wrapper；若 repo 不在
+// $HOME/agent-team，請在啟動 zellij 前先設定 ZAT_ROOT 為 repo 的絕對路徑。
 
 layout {
     tab name="main" {

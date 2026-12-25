@@ -13,7 +13,7 @@ cat <<'EOF'
 {
   "hookSpecificOutput": {
     "hookEventName": "SessionStart",
-    "additionalContext": "【zellij Team 模式規則】\n目前在 zellij session，若使用者要求 Team/Agent Team/多隊員分工：\n- 禁止呼叫 Agent / TeamCreate / Task tool（in-process subagent，不會切 pane）\n- 必須用 zat CLI：`python "$ZAT_ROOT/zat/zat.py" add-many <N>`（或 add <name>）開獨立 pane\n- 派工/溝通一律走 zat：`zat.py tell <name> <msg>`、`zat.py send --from MAIN --to <name> --msg <msg>`、讀畫面 `zat.py read <name>`\n- 禁用 claude-peers / claude_team.sh（已退役的 broker 路徑，隊員不會收到）\n- 結束用 `zat.py close-all`"
+    "additionalContext": "【zellij Team 模式規則】\n目前在 zellij session，若使用者要求 Team/Agent Team/多隊員分工：\n- 禁止呼叫 Agent / TeamCreate / Task tool（in-process subagent，不會切 pane）\n- 必須用 zat CLI：`python \"$ZAT_ROOT/zat/zat.py\" add-many <N>`（或 add <name>）開獨立 pane\n- 派工/溝通一律走 zat：`zat.py tell <name> <msg>`、`zat.py send --from MAIN --to <name> --msg <msg>`、讀畫面 `zat.py read <name>`\n- 禁用 claude-peers / claude_team.sh（已退役的 broker 路徑，隊員不會收到）\n- 結束用 `zat.py close-all`"
   }
 }
 EOF
