@@ -2,10 +2,12 @@
 # smoke-test.sh — 驗證 zellij 與 Agent Team 套件相容性
 # 回傳 0 = 通過，非 0 = 失敗（更新流程用此判斷是否回滾）
 
-ZJ="${ZJ:-/c/Users/your-user/bin/zellij.exe}"
-# layout 實際安裝於 zellij 的 LAYOUT DIR（~/.config/zellij/layouts），launcher 以
-# `--default-layout claude-solo` 由此解析；agent-team/layouts 為空目錄（舊誤植）。
-LAYOUT=/c/Users/your-user/.config/zellij/layouts/claude-solo.kdl
+# ZAT_ROOT：本 repo 根目錄（環境變數 ZAT_ROOT 可覆寫；否則以本腳本位置推導，不再寫死部署路徑）
+ZAT_ROOT="${ZAT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
+ZJ="${ZJ:-$HOME/bin/zellij.exe}"
+# layout 本體隨 repo 出貨於 layouts/claude-solo.kdl，實際安裝於 zellij 的 LAYOUT DIR
+# （~/.config/zellij/layouts），launcher 以 `--default-layout claude-solo` 由此解析。
+LAYOUT=$HOME/.config/zellij/layouts/claude-solo.kdl
 TEST_SESSION="agent-team-smoke-$$"
 FAILED=0
 
@@ -39,7 +41,7 @@ echo "$LS_OUT" | grep -qiE "No active|Created|EXITED" \
     || log_fail "list-sessions 失敗: $LS_OUT"
 
 # 6. 套件腳本語法
-for f in /c/Users/your-user/agent-team/scripts/*.sh /c/Users/your-user/agent-team/hooks/*.sh /c/Users/your-user/agent-team/lib/*.sh; do
+for f in "${ZAT_ROOT}"/scripts/*.sh "${ZAT_ROOT}"/hooks/*.sh "${ZAT_ROOT}"/lib/*.sh; do
     [ -f "$f" ] || continue
     bash -n "$f" 2>/dev/null && log_ok "bash -n $(basename "$f")" || log_fail "語法錯誤: $f"
 done

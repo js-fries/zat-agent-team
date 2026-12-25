@@ -16,8 +16,8 @@ export PYTHONIOENCODING=utf-8
 [ "${CLAUDE_ZELLIJ_ROLE:-}" = "teammate" ] || { echo '{}'; exit 0; }
 
 SESSION_TAG="${ZELLIJ_SESSION_NAME}"
-NONCE_FILE="/c/Users/your-user/.claude/.team_session_nonce_${SESSION_TAG}"
-LAST_FILE="/c/Users/your-user/.claude/.hb_lastrun_${SESSION_TAG}_$(pwd | python -c "import sys,hashlib; print(hashlib.md5(sys.stdin.read().strip().encode()).hexdigest()[:8])" 2>/dev/null)"
+NONCE_FILE="$HOME/.claude/.team_session_nonce_${SESSION_TAG}"
+LAST_FILE="$HOME/.claude/.hb_lastrun_${SESSION_TAG}_$(pwd | python -c "import sys,hashlib; print(hashlib.md5(sys.stdin.read().strip().encode()).hexdigest()[:8])" 2>/dev/null)"
 NONCE=""
 [ -f "$NONCE_FILE" ] && NONCE=$(cat "$NONCE_FILE" 2>/dev/null | tr -d '\r\n')
 [ -z "$NONCE" ] && { echo '{}'; exit 0; }

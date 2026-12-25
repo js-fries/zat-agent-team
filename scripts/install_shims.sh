@@ -3,9 +3,9 @@
 # 每個 shim 一行 exec，確保 settings.json hook 路徑照舊可用
 
 set -e
-CLAUDE_SCRIPTS=/c/Users/your-user/.claude/scripts
-CLAUDE_HOOKS=/c/Users/your-user/.claude/hooks
-TEAM=/c/Users/your-user/agent-team
+CLAUDE_SCRIPTS=$HOME/.claude/scripts
+CLAUDE_HOOKS=$HOME/.claude/hooks
+TEAM="${ZAT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 
 mkdir -p "$CLAUDE_SCRIPTS" "$CLAUDE_HOOKS"
 
@@ -30,7 +30,7 @@ for src in "${!MAP[@]}"; do
 exec bash "$tgt" "\$@"
 EOF
     chmod +x "$src"
-    echo "  shim: $(basename "$src") → ${tgt#/c/Users/your-user/}"
+    echo "  shim: $(basename "$src") → ${tgt#$HOME/}"
 done
 
 echo "shim 安裝完成。settings.json 無需改動。"

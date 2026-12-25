@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import os
 import re
+import shlex
 import time
 import subprocess
 from dataclasses import dataclass, field
@@ -711,9 +712,9 @@ class WindowBackend:
 
         if self._host_available():
             # host_launcher：在視窗 bash 裡跑 ConPTY host，host 再 spawn `bash -l launcher`（含 claude）。
-            host_py = "/c/Users/your-user/agent-team/zat/zat_pty_host.py"
+            host_py = "/" + os.path.join(os.path.dirname(os.path.abspath(__file__)), "zat_pty_host.py").replace(":", "").replace("\\", "/")
             host_launcher = launcher.replace(".sh", "_host.sh")
-            host_cmd = (f"python {host_py} --agent {spec.agent_id} --session '{self.session}' "
+            host_cmd = (f"python {shlex.quote(host_py)} --agent {spec.agent_id} --session '{self.session}' "
                         f"-- bash -l '{launcher_unix}'")
             with open(host_launcher, "w", encoding="utf-8", newline="\n") as f:
                 f.write("#!/bin/bash\n" + host_cmd + "\n")

@@ -8,12 +8,12 @@ Zellij Agent Team 自製功能的獨立補充包（取代舊 `claude_team.sh`）
 在團隊內用下列指令，或在 zat.py 後、子指令前加 `--session 團隊名稱`。無 session 時可在專案目錄查詢已保存內容。在含 `ai_agent/project.json` 與 `md/project_rules.md` 的專案下，子目錄沿用同一根目錄，遇到另一個 Git 根目錄就停止向上找。
 
 ```bash
-python /c/Users/your-user/agent-team/zat/zat.py recall DEC-0032 --limit 1
-python /c/Users/your-user/agent-team/zat/zat.py recall --agent coder --kind focus
-python /c/Users/your-user/agent-team/zat/zat.py recall --kind handoff
-python /c/Users/your-user/agent-team/zat/zat.py recall --id 42
-python /c/Users/your-user/agent-team/zat/zat.py remember lesson "驗證量尺前先核對需求表版本"
-python /c/Users/your-user/agent-team/zat/zat.py remember decision "記錄理由並附正式 DEC 路徑"
+python zat/zat.py recall DEC-0032 --limit 1
+python zat/zat.py recall --agent coder --kind focus
+python zat/zat.py recall --kind handoff
+python zat/zat.py recall --id 42
+python zat/zat.py remember lesson "驗證量尺前先核對需求表版本"
+python zat/zat.py remember decision "記錄理由並附正式 DEC 路徑"
 ```
 
 查詢預設回傳 5 筆，每筆摘要最多 150 字元，精確決策檔名優先，其餘按時間新到舊。時間取自訊息時間或檔案最後修改時間。用 `--id` 看單筆完整內容。查詢採字面比對，支援中文。不同專案的編號各自獨立。索引會隨查詢更新，檔案變動後編號可能改變。訊息 SHA 對應原 JSONL 行（含換行），專案檔 SHA 對應原檔。筆記及對話不構成裁決或驗收，請核對正式檔。取代提示依同一票號內較新編號 DEC 的明確文字判定，無法涵蓋所有語意。

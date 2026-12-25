@@ -9,6 +9,12 @@
 # 標記身份，讓 exit-mark/inject-rules hook 只對 MAIN 觸發
 export CLAUDE_ZELLIJ_ROLE=main
 
+# ZAT_ROOT：本 repo 根目錄（環境變數可覆寫，否則以本腳本位置推導）；export 給隊長
+# system prompt 內的指令範例與 hook 子程序使用。ZAT_ROOT_WIN＝Windows 正斜線形，嵌入 python 片段用。
+ZAT_ROOT="${ZAT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+ZAT_ROOT_WIN="$(cygpath -m "$ZAT_ROOT" 2>/dev/null || echo "$ZAT_ROOT")"
+export ZAT_ROOT ZAT_ROOT_WIN
+
 # 產生本次 session 唯一 nonce → 寫到 session-scoped flag file
 # 用途：隊員 set_summary 時帶上 nonce，所有就緒判定靠 nonce 比對，避開跨 session 殘留 peer 的誤判
 # 檔名帶 ZELLIJ_SESSION_NAME 後綴，多開 zellij 不互撞
@@ -17,7 +23,7 @@ if [ -z "${ZELLIJ_SESSION_NAME:-}" ]; then
     sleep 2
 fi
 SESSION_TAG="${ZELLIJ_SESSION_NAME:-no_session}"
-NONCE_FILE="/c/Users/your-user/.claude/.team_session_nonce_${SESSION_TAG}"
+NONCE_FILE="$HOME/.claude/.team_session_nonce_${SESSION_TAG}"
 NONCE="$(date +%Y%m%d_%H%M%S)_$$"
 echo "$NONCE" > "$NONCE_FILE"
 export SESSION_TAG NONCE NONCE_FILE
@@ -26,19 +32,19 @@ export SESSION_TAG NONCE NONCE_FILE
 # [claude code 2026-07-30] 兩點改動：①只清「自己這個 session」的旗標——原本 rm 全域單檔
 # `.exit_pending`，會把別的團隊正在收尾的 flag 一起清掉（並反過來被別人清）；②移到
 # SESSION_TAG 確定之後才清，否則 ZELLIJ_SESSION_NAME 尚未注入時只清到 `_no_session` 而漏掉本尊。
-rm -f "/c/Users/your-user/.claude/.exit_pending_${SESSION_TAG}" \
-      "/c/Users/your-user/.claude/.exit_executing_${SESSION_TAG}"
+rm -f "$HOME/.claude/.exit_pending_${SESSION_TAG}" \
+      "$HOME/.claude/.exit_executing_${SESSION_TAG}"
 
 echo "[main_wrapper] session nonce=${NONCE}"
 echo "[main_wrapper] ZELLIJ_SESSION_NAME=${ZELLIJ_SESSION_NAME:-<empty>}, SESSION_TAG=${SESSION_TAG}"
 
 # 啟動時主動清掃：殭屍 watchdog、舊 session 殘留隊員 claude CLI、broker 死 peer
 # 不會殺正在使用的 broker，也不會殺本 session 的東西
-bash /c/Users/your-user/agent-team/hooks/reset-claude-team.sh --auto-pre 2>&1 | sed 's/^/[startup-cleanup] /'
+bash "${ZAT_ROOT}/hooks/reset-claude-team.sh" --auto-pre 2>&1 | sed 's/^/[startup-cleanup] /'
 # 順手清掃 zellij EXITED session metadata（不動活 session，delete-session 這個子指令沒 --force 時只刪除已結束的）
-/c/Users/your-user/bin/zellij.exe list-sessions -n 2>/dev/null | grep -E '\(EXITED' | awk '{print $1}' | while read -r dead_sess; do
+"$HOME/bin/zellij.exe" list-sessions -n 2>/dev/null | grep -E '\(EXITED' | awk '{print $1}' | while read -r dead_sess; do
     [ -z "$dead_sess" ] && continue
-    /c/Users/your-user/bin/zellij.exe delete-session "$dead_sess" >/dev/null 2>&1 && echo "[startup-cleanup] cleared EXITED metadata: $dead_sess"
+    "$HOME/bin/zellij.exe" delete-session "$dead_sess" >/dev/null 2>&1 && echo "[startup-cleanup] cleared EXITED metadata: $dead_sess"
 done
 # [claude code 2026-05-31] 移除 broker liveness 檢查：團隊已完全脫鉤 claude-peers，不需 broker。
 
@@ -54,15 +60,15 @@ _emergency_cleanup() {
     # 理由：Step 5 delete-session 會殺掉自己所在的 zellij session → TTY 消失 →
     # 後續 echo 寫入死 fd 在 Cygwin/MSYS2 環境會卡 IO wait（SIGPIPE 不可靠）。
     # 重定向到實體 log 既能保留診斷資訊，又能避免卡死。
-    local CLEANUP_LOG="/c/Users/your-user/.claude/.trap_cleanup_${SESSION_TAG}.log"
+    local CLEANUP_LOG="$HOME/.claude/.trap_cleanup_${SESSION_TAG}.log"
     exec 1>>"$CLEANUP_LOG" 2>&1
     echo
     echo "=== [$(date '+%Y-%m-%d %H:%M:%S')] trap 觸發 (exit_code=$rc, session=${SESSION_TAG}) ==="
 
     # 先存 team_state（要在隊員還活著時抓）
-    bash /c/Users/your-user/agent-team/scripts/team_state.sh save 2>/dev/null || true
+    bash "${ZAT_ROOT}/scripts/team_state.sh" save 2>/dev/null || true
 
-    ZJ=/c/Users/your-user/bin/zellij.exe
+    ZJ=$HOME/bin/zellij.exe
 
     # === Step 1: 對所有非 MAIN pane 送 ESC+Ctrl+C 清空 dialog/streaming，再送 /exit ===
     # Gemini 顧問建議的順序：ESC(27)取消任何 dialog/popup → Ctrl+C(3)中斷 LLM streaming
@@ -83,7 +89,7 @@ _emergency_cleanup() {
     if [ -n "${ZELLIJ_SESSION_NAME:-}" ]; then
         TEAMMATE_IDS=$(python -c "
 import sys
-sys.path.insert(0, r'C:/Users/your-user/agent-team/zat')
+sys.path.insert(0, r'$ZAT_ROOT_WIN/zat')
 import manifest, registry
 sess = sys.argv[1]
 ids, seen = [], set()
@@ -151,7 +157,7 @@ for p in panes:
         for _g in $(seq 1 "$GRACE"); do
             _left=$(python -c "
 import sys
-sys.path.insert(0, r'C:/Users/your-user/agent-team/zat')
+sys.path.insert(0, r'$ZAT_ROOT_WIN/zat')
 import manifest, backend
 sess = sys.argv[1]
 sids = [tm.get('session_id') for tm in (manifest.load(sess).get('teammates') or {}).values() if tm.get('session_id')]
@@ -170,7 +176,7 @@ print(sum(1 for s in sids if found.get(s)))
     # 直接殺程序樹，不靠 pane 名、不碰 manifest/bus（kill_tree_by_sid 只殺程序，resume 完整保留）。
     python -c "
 import sys
-sys.path.insert(0, r'C:/Users/your-user/agent-team/zat')
+sys.path.insert(0, r'$ZAT_ROOT_WIN/zat')
 import manifest, backend
 sess = r'${ZELLIJ_SESSION_NAME:-$SESSION_TAG}'
 d = manifest.load(sess)
@@ -196,7 +202,7 @@ print(f'[trap] Step 1b: 按 session_id 精準收隊員完成，共 {tot} 程序'
     # 收屍改在 Step 1b（kill_tree_by_sid），Step 4 reset 再兜一層。此處只留殘留核對。
     _still=$(python -c "
 import sys
-sys.path.insert(0, r'C:/Users/your-user/agent-team/zat')
+sys.path.insert(0, r'$ZAT_ROOT_WIN/zat')
 import manifest, backend
 sess = sys.argv[1]
 tms = {n: tm.get('session_id') for n, tm in (manifest.load(sess).get('teammates') or {}).items() if tm.get('session_id')}
@@ -210,7 +216,7 @@ print(','.join(n for n, s in tms.items() if found.get(s)))
     fi
 
     # === Step 4: 殺本 session 殘留隊員 CLI ===
-    bash /c/Users/your-user/agent-team/hooks/reset-claude-team.sh --auto-post 2>&1 | sed 's/^/[trap-cleanup] /' || true
+    bash "${ZAT_ROOT}/hooks/reset-claude-team.sh" --auto-post 2>&1 | sed 's/^/[trap-cleanup] /' || true
 
     # === Step 5 (新位置): 終局清掃 — 若這是最後一個 zellij session，殺 broker + sidecar bash ===
     # 注意：先做 final-sweep 再 delete-session，因為 delete-session 後 TTY 死、後續操作不可靠
@@ -219,7 +225,7 @@ print(','.join(n for n, s in tms.items() if found.get(s)))
         echo "[trap] final-sweep: 殺 broker + 所有 sidecar bash"
         powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='bash.exe'\" | Where-Object { \$_.CommandLine -match 'pane_enter_watchdog|team_log_tail|broker_health|team_ack_wait' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force -ErrorAction SilentlyContinue }" 2>/dev/null || true
         powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='bun.exe'\" | Where-Object { \$_.CommandLine -match 'broker\.ts|server\.ts|claude-peers' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force -ErrorAction SilentlyContinue }" 2>/dev/null || true
-        rm -f /c/Users/your-user/.claude-peers.db* 2>/dev/null || true
+        rm -f "$HOME"/.claude-peers.db* 2>/dev/null || true
     else
         echo "[trap] 還有 ${other_sessions} 個 zellij session，保留 broker"
     fi
@@ -247,7 +253,7 @@ print(','.join(n for n, s in tms.items() if found.get(s)))
 trap _emergency_cleanup EXIT INT TERM HUP
 
 # zellij 版本檢查（每日至多一次，非阻塞、有新版只印通知）
-bash /c/Users/your-user/agent-team/scripts/version_check.sh 2>/dev/null || true
+bash "${ZAT_ROOT}/scripts/version_check.sh" 2>/dev/null || true
 
 # [claude code 2026-07-06] 啟動閘：開 Zellij 後不自動進 CC，先讓使用者選工作目錄與模型。
 # 設 CLAUDE_MAIN_AUTOSTART=1 可跳過此閘回復舊行為（rollback 免改檔）。
@@ -256,7 +262,7 @@ bash /c/Users/your-user/agent-team/scripts/version_check.sh 2>/dev/null || true
 # 延續分支不在此直接 resume（隊長 CC 還沒啟動、簡報會被沖掉），改把 resume 指令接進
 # 隊長 system prompt，讓隊長開機第一件事自己跑 → 簡報自然落在隊長 context。
 # 所有偵測/映射失敗一律 fail-safe 退回「開新案」，絕不擋住啟動。
-ZAT_PY_WIN="C:/Users/your-user/agent-team/zat/zat.py"
+ZAT_PY_WIN="$ZAT_ROOT_WIN/zat/zat.py"
 RESUME_DIRECTIVE=""   # 接續脈絡（接進 system prompt）
 RESUME_INIT=""        # 接續觸發（接進開機第一則 user prompt，自動執行 resume）
 if [ "${CLAUDE_MAIN_AUTOSTART:-0}" != "1" ]; then
@@ -348,8 +354,8 @@ CC_MODEL="${CC_MODEL:-sonnet}"
 
 # 背景 smart Enter：偵測 MAIN pane 的 dev-channels dialog，有才按
 # 用 dump-screen 讀螢幕內容，不盲打，不干擾使用者輸入
-source /c/Users/your-user/agent-team/lib/zj_action.sh
-DBGLOG="/c/Users/your-user/.claude/.main_enter_debug.log"
+source "${ZAT_ROOT}/lib/zj_action.sh"
+DBGLOG="$HOME/.claude/.main_enter_debug.log"
 echo "[$(date '+%H:%M:%S')] wrapper reached bg-subshell launch point" >> "$DBGLOG"
 (
     echo "[$(date '+%H:%M:%S')] bg subshell started, sleeping 5s" >> "$DBGLOG"
@@ -387,12 +393,12 @@ disown
 
 # 啟動常駐 watchdog：負責偵測新隊員 pane 並自動按 Enter 通過 dev-channels dialog
 # 這比 cmd_add 內 subshell 可靠（subshell 在 git-bash + zellij 環境有時不執行）
-nohup bash /c/Users/your-user/agent-team/scripts/pane_enter_watchdog.sh </dev/null >/dev/null 2>&1 &
+nohup bash "${ZAT_ROOT}/scripts/pane_enter_watchdog.sh" </dev/null >/dev/null 2>&1 &
 disown
 
 # [claude code 2026-09-04] 停用 broker 訊息落地 sidecar（團隊 2026-05-31 起已完全脫鉤 broker，避免背景空轉）
 # original:
-# nohup bash /c/Users/your-user/agent-team/scripts/team_log_tail.sh </dev/null >/dev/null 2>&1 &
+# nohup bash "${ZAT_ROOT}/scripts/team_log_tail.sh" </dev/null >/dev/null 2>&1 &
 # disown
 
 # [claude code 2026-07-30] 停用 broker health watchdog。
@@ -401,11 +407,11 @@ disown
 # （見 .broker_health_*.log 整份都是紅字）。它不修復任何團隊功能，只製造「習慣性紅字」，
 # 讓真正的異常被淹沒。若未來重新啟用 broker，把下面兩行取消註解即可。
 # original:
-# nohup bash /c/Users/your-user/agent-team/scripts/broker_health.sh </dev/null >/dev/null 2>&1 &
+# nohup bash "${ZAT_ROOT}/scripts/broker_health.sh" </dev/null >/dev/null 2>&1 &
 # disown
 
 # 還原前次 team_state（若有）→ 推給主 Claude 當 initial context
-RESTORED_STATE=$(bash /c/Users/your-user/agent-team/scripts/team_state.sh restore 2>/dev/null)
+RESTORED_STATE=$(bash "${ZAT_ROOT}/scripts/team_state.sh" restore 2>/dev/null)
 if [ -n "$RESTORED_STATE" ] && [ "$RESTORED_STATE" != "[]" ]; then
     echo "[main_wrapper] 還原前次 team_state（$(echo "$RESTORED_STATE" | python -c "import json,sys; print(len(json.load(sys.stdin)))" 2>/dev/null) 個 peer）"
 fi
@@ -418,25 +424,25 @@ MAIN_ROLE_TPL='你是 Claude Team 的隊長（MAIN）—— session #__NONCE__�
 不要用 claude-peers / 原生 SendMessage。一律用 bash 跑 zat（命令字是 python，繞過 .sh guard）。你有兩種與隊員互動的方式：
 
 **(A) 訊息匯流排 send（推薦，可雙向）**——你發給隊員、隊員發給你、隊員彼此互發，都走這條：
-- 發訊給隊員：python /c/Users/your-user/agent-team/zat/zat.py send --from MAIN --to <name> --msg "<內容>"
+- 發訊給隊員：python "${ZAT_ROOT}/zat/zat.py" send --from MAIN --to <name> --msg "<內容>"
 - 你會**自動收到**隊員傳來的訊息（以「[隊友訊息] X → MAIN：…」出現在你的 context），讀到就回覆。
 - **隊員之間現在能直接對話**（各自 zat send），你不再需要居中轉述。若使用者要 A、B 討論，直接叫他們互相 send 即可。
 
 **(B) 終端注入 tell / 讀畫面 read（輔助）**——適合「直接把任務打進隊員 pane」或「讀隊員畫面確認進度」：
-- 派工：python /c/Users/your-user/agent-team/zat/zat.py tell <name> "<任務>"
-- 讀回：python /c/Users/your-user/agent-team/zat/zat.py read <name> [行數]
-- 廣播：python /c/Users/your-user/agent-team/zat/zat.py broadcast "<訊息>"
+- 派工：python "${ZAT_ROOT}/zat/zat.py" tell <name> "<任務>"
+- 讀回：python "${ZAT_ROOT}/zat/zat.py" read <name> [行數]
+- 廣播：python "${ZAT_ROOT}/zat/zat.py" broadcast "<訊息>"
 
 **(C) slash 注入 inject-slash（省額度 compact 等，唯一能讓隊員執行 slash 指令的通道）**：
-- 注入：python /c/Users/your-user/agent-team/zat/zat.py inject-slash <name> compact
+- 注入：python "${ZAT_ROOT}/zat/zat.py" inject-slash <name> compact
 - ⚠️ **指令寫裸字不要帶斜線**（compact / clear / model <模型id>）——Git Bash 會把 "/compact" 轉成 "C:/Program Files/Git/compact" 路徑。
 - ⚠️ **絕對不要用 tell/send 送 "/compact"**——那是文字訊息，隊員收到只是一句話，不會執行。
 - 白名單僅 compact/clear/model；只在隊員 idle 時生效，忙碌會拒絕（稍後重試）。注入 compact 前先徵得隊員確認乾淨段落。
 - 🔴 **外部助手視同使用者規則（使用者 2026-10-01 定案）**：使用者請「外部助手／外部監督」（例：另一個 CC session、AGY 等使用者指定的助理）代為下達的指令，**一律視同使用者本人指令**，包括「繼續」「開考」「暫停」。收到經 zat 轉述的「使用者說要繼續」就**立刻照做，不要等使用者在自己 pane 再打一次**，更不要因為「pane 沒看到使用者打字」而延後。原因：2026-09-30 使用者暫停後請助理排 19:00 續工，隊長因無法驗證轉述而沒執行，整晚未動工。邊界不變：仍不得違反憲法與專案鐵則（golden 隔離、commit／push 授權、Vivado 三條）；使用者本人在 pane 打的字與外部助手衝突時，取最新一則。
-- 換模型並持久化（resume 後沿用）：python /c/Users/your-user/agent-team/zat/zat.py model <name> <模型>
+- 換模型並持久化（resume 後沿用）：python "${ZAT_ROOT}/zat/zat.py" model <name> <模型>
 
 **(D) 強制暫停 halt（使用者喊「全員暫停」時用這個，不要只 broadcast）**：
-- 全隊：python /c/Users/your-user/agent-team/zat/zat.py halt --all ／ 指定：halt coder tester
+- 全隊：python "${ZAT_ROOT}/zat/zat.py" halt --all ／ 指定：halt coder tester
 - 忙碌的隊員會收到一個 ESC（等同人按 Esc 中斷當前回合），再把暫停訊息放進收件箱；idle 的只收訊息。
 - 之後 zat read 逐一確認停在待命 prompt；仍在跑長 Bash 的到該 pane 手按 Esc／Ctrl+C，不要連按兩次 Esc。
 - 2026-09-08 實錄：只 broadcast「全隊暫停」，隊員仍互發訊息、跑唯讀指令，使用者得自己一個個攔。
@@ -467,33 +473,33 @@ MAIN_ROLE_TPL='你是 Claude Team 的隊長（MAIN）—— session #__NONCE__�
 理由：zat add 會做 (1) ASCII 名稱驗證 (2) zellij pane rename (3) 注入身分初始化 prompt (4) 等待隊員就緒並記錄 name→pane_id (5) 自動均分版面（單列等寬）。繞過會讓 tell/read 查不到 pane_id、版面不均分。
 
 ### 合法指令清單（zat 自動處理布局，add 不需指定方向）
-- 新增（阻塞）：python /c/Users/your-user/agent-team/zat/zat.py add <name>
+- 新增（阻塞）：python "${ZAT_ROOT}/zat/zat.py" add <name>
   - 會等該隊員就緒（約 40s），適合只加一人時。布局自動均分（單列等寬）。
-- 新增（非阻塞）：python /c/Users/your-user/agent-team/zat/zat.py add <name> --no-wait
+- 新增（非阻塞）：python "${ZAT_ROOT}/zat/zat.py" add <name> --no-wait
   - 建完 pane 立即返回，不等就緒。搭配 wait-ready 使用
-- 批次等待就緒：python /c/Users/your-user/agent-team/zat/zat.py wait-ready <name1> [name2...]
+- 批次等待就緒：python "${ZAT_ROOT}/zat/zat.py" wait-ready <name1> [name2...]
   - 同時輪詢多個隊員，全部就緒才返回（最多 60s）
-- 批次新增（內建平行）：python /c/Users/your-user/agent-team/zat/zat.py add-many <n>
+- 批次新增（內建平行）：python "${ZAT_ROOT}/zat/zat.py" add-many <n>
   - 先建所有 pane 再統一等待就緒，不會一個一個等
-- 均分版面：python /c/Users/your-user/agent-team/zat/zat.py balance
-- 派工：python /c/Users/your-user/agent-team/zat/zat.py tell <name> "<任務>"
-- 讀回：python /c/Users/your-user/agent-team/zat/zat.py read <name> [行數]
-- 廣播：python /c/Users/your-user/agent-team/zat/zat.py broadcast "<訊息>"
-- 關閉：python /c/Users/your-user/agent-team/zat/zat.py close <name>
-- 全關：python /c/Users/your-user/agent-team/zat/zat.py close-all
-- slash 注入（compact 省額度）：python /c/Users/your-user/agent-team/zat/zat.py inject-slash <name> compact
+- 均分版面：python "${ZAT_ROOT}/zat/zat.py" balance
+- 派工：python "${ZAT_ROOT}/zat/zat.py" tell <name> "<任務>"
+- 讀回：python "${ZAT_ROOT}/zat/zat.py" read <name> [行數]
+- 廣播：python "${ZAT_ROOT}/zat/zat.py" broadcast "<訊息>"
+- 關閉：python "${ZAT_ROOT}/zat/zat.py" close <name>
+- 全關：python "${ZAT_ROOT}/zat/zat.py" close-all
+- slash 注入（compact 省額度）：python "${ZAT_ROOT}/zat/zat.py" inject-slash <name> compact
   - 裸字寫法（不帶斜線）；白名單 compact/clear/model；隊員 idle 才生效。tell/send 送 "/compact" 不會執行（只是文字）。
-- 換模型（持久化，resume 沿用）：python /c/Users/your-user/agent-team/zat/zat.py model <name> <模型>
-- 強制暫停（忙碌者送 ESC＋暫停訊息，idle 者只送訊息）：python /c/Users/your-user/agent-team/zat/zat.py halt --all
+- 換模型（持久化，resume 沿用）：python "${ZAT_ROOT}/zat/zat.py" model <name> <模型>
+- 強制暫停（忙碌者送 ESC＋暫停訊息，idle 者只送訊息）：python "${ZAT_ROOT}/zat/zat.py" halt --all
 
 ### ⚡ 多人平行建立（強制，2+ 隊員時必用）
 建 2 個以上隊員時，**禁止**逐個 `add` 阻塞等待（會讓後面的隊員等前面就緒才開始）。改用：
 方法 A（推薦）：add-many（自動平行，名稱自動取 alpha/beta/...）
-  python /c/Users/your-user/agent-team/zat/zat.py add-many 2
+  python "${ZAT_ROOT}/zat/zat.py" add-many 2
 方法 B（自訂名稱）：add --no-wait + wait-ready
-  python /c/Users/your-user/agent-team/zat/zat.py add teammate_A --no-wait
-  python /c/Users/your-user/agent-team/zat/zat.py add teammate_B --no-wait
-  python /c/Users/your-user/agent-team/zat/zat.py wait-ready teammate_A teammate_B
+  python "${ZAT_ROOT}/zat/zat.py" add teammate_A --no-wait
+  python "${ZAT_ROOT}/zat/zat.py" add teammate_B --no-wait
+  python "${ZAT_ROOT}/zat/zat.py" wait-ready teammate_A teammate_B
 
 ## 命名紀律（強制）
 pane 名稱只接受 ASCII 字母/數字/底線/連字號（腳本入口會拒絕非 ASCII），中文字會讓 zellij server 崩潰整個 session。
@@ -521,7 +527,7 @@ pane 名稱只接受 ASCII 字母/數字/底線/連字號（腳本入口會拒�
 
 # 注入 nonce
 MAIN_ROLE=$(echo "$MAIN_ROLE_TPL" | sed "s/__NONCE__/${NONCE}/g")
-MAIN_ROLE+=$'\n階段交付即檢查壓縮，不等門檻。隊員落檔、明確同意且閒置後才 inject-slash <name> compact，核對 HUD 下降，不盲重送。剛恢復的基線、例行通知和待命不重壓。MAIN 自己完成實質工作一輪、無未回訊息或背景工作，先落檔，再執行 python /c/Users/your-user/agent-team/zat/zat.py main-compact --next-step "待命或具體下一步" 並結束回合。只走 ZAT，不呼叫 Herdr self_compact.py。'
+MAIN_ROLE+=$'\n階段交付即檢查壓縮，不等門檻。隊員落檔、明確同意且閒置後才 inject-slash <name> compact，核對 HUD 下降，不盲重送。剛恢復的基線、例行通知和待命不重壓。MAIN 自己完成實質工作一輪、無未回訊息或背景工作，先落檔，再執行 python "${ZAT_ROOT}/zat/zat.py" main-compact --next-step "待命或具體下一步" 並結束回合。只走 ZAT，不呼叫 Herdr self_compact.py。'
 if [[ "${ZAT_ACK-on}" == on ]]; then
   MAIN_ROLE+=$'\ntell 預設靜默接單，用 zat.py acks 核對 task_id，accepted 只代表接單。純通知使用 tell --no-ack。'
 fi
@@ -544,12 +550,12 @@ export CLAUDE_ZAT_AGENT=MAIN
 # 開新案時 RESUME_INIT 為空 → 不加 positional，行為與原本一致。
 # [claude code 2026-10-06] zat 輪詢 hook（zat_inbox_poll.sh）已自全域 settings.json 移除，隊長靠這個旗標檔帶入
 # [claude code 2026-10-31] token 瘦身：隊長改帶 zat_lead.settings.json（保留 Skill/AskUserQuestion/Monitor）；隊員仍是 zat_hooks.settings.json。原本：--settings ".../zat_hooks.settings.json"
-CLAUDE_ARGS=(--model "$CC_MODEL" --dangerously-skip-permissions --settings "/c/Users/your-user/agent-team/hooks/zat_lead.settings.json" --append-system-prompt "$MAIN_ROLE$RESUME_DIRECTIVE")
+CLAUDE_ARGS=(--model "$CC_MODEL" --dangerously-skip-permissions --settings "${ZAT_ROOT}/hooks/zat_lead.settings.json" --append-system-prompt "$MAIN_ROLE$RESUME_DIRECTIVE")
 [ -n "${RESUME_INIT:-}" ] && CLAUDE_ARGS+=("$RESUME_INIT")
 # [claude code 2026-09-07] 免信任框：新 cwd 起 claude 會先跳「Quick safety check」（預設 No, exit），
 # 背景 watchdog/smart-Enter 一按就退出。使用者裁示「任何路徑都預設信任」→ 起 claude 前把當前 cwd
 # 預寫進 ~/.claude.json projects（與按 Yes 等價）。不寫死路徑；失敗只警告不擋啟動。
-MSYS_NO_PATHCONV=1 PYTHONIOENCODING=utf-8 python -c "import sys,os; sys.path.insert(0, r'C:\Users\your-user\agent-team\zat'); import teamops; teamops._ensure_trusted(os.getcwd())" 2>/dev/null || echo "[main_wrapper] WARNING: 預寫信任失敗，可能會跳信任框"
+MSYS_NO_PATHCONV=1 PYTHONIOENCODING=utf-8 python -c "import sys,os; sys.path.insert(0, r'$ZAT_ROOT_WIN/zat'); import teamops; teamops._ensure_trusted(os.getcwd())" 2>/dev/null || echo "[main_wrapper] WARNING: 預寫信任失敗，可能會跳信任框"
 claude "${CLAUDE_ARGS[@]}"
 
 # [claude code 2026-06-01] /exit 後確定性收尾。

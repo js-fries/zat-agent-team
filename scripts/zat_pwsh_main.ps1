@@ -8,7 +8,10 @@
 # 無 zellij delete-session；收尾改 zat close-all（sid-based 殺隊員，不留孤兒）。
 
 $ErrorActionPreference = "Continue"
-$ZAT = "C:\Users\your-user\agent-team\zat\zat.py"
+# ZAT_ROOT：本 repo 根目錄。可用環境變數 ZAT_ROOT 覆寫，否則以本腳本位置推導（本檔在 <root>\scripts\）。
+$ZatRoot = if ($env:ZAT_ROOT) { $env:ZAT_ROOT } else { Split-Path -Parent $PSScriptRoot }
+$ZatRootFwd = $ZatRoot -replace '\\', '/'
+$ZAT = Join-Path $ZatRoot "zat\zat.py"
 $ts = Get-Date -Format "MMdd-HHmmss"
 $session = "pwsh-team-$ts"
 
@@ -20,7 +23,7 @@ $env:CLAUDE_ALLOW_FOREIGN_SCRIPT = "1"   # MAIN 要跑 python zat.py（guard 對
 
 # nonce（沿用 zellij 版慣例，供隊員身分/防跨代混淆；window 無 ZELLIJ_SESSION_NAME，用 ZAT_SESSION 後綴）
 $nonce = "$(Get-Date -Format 'yyyyMMdd_HHmmss')_$PID"
-$nonceFile = "C:\Users\your-user\.claude\.team_session_nonce_$session"
+$nonceFile = Join-Path $HOME ".claude\.team_session_nonce_$session"
 Set-Content -Path $nonceFile -Value $nonce -NoNewline -Encoding utf8
 
 Write-Host "[pwsh_main] window-mode 團隊 session=$session（後路 backend，無需 zellij）"
@@ -51,18 +54,18 @@ $role = @"
 - 若先前團隊中斷（含原本跑在 zellij 的團隊），輸入 /resume_agent_team 會列出可復原團隊供你選，
   選定後在本 window session 重生隊員 + 回放對話（跨 backend：zellij 團隊也能在此 window 模式接手）。
 "@
-$roleFile = "C:\Users\your-user\.claude\.zat_pwsh_main_role_$session.txt"
+$roleFile = Join-Path $HOME ".claude\.zat_pwsh_main_role_$session.txt"
 Set-Content -Path $roleFile -Value $role -Encoding utf8
 
 # 啟動 MAIN claude（本視窗）
 try {
     # [claude code 2026-09-07] 免信任框：起 claude 前預寫當前 cwd 為已信任（見 teamops._ensure_trusted）
     $env:PYTHONIOENCODING = "utf-8"
-    python -c "import sys,os; sys.path.insert(0, r'C:\Users\your-user\agent-team\zat'); import teamops; teamops._ensure_trusted(os.getcwd())"
+    python -c "import sys,os; sys.path.insert(0, r'$ZatRootFwd/zat'); import teamops; teamops._ensure_trusted(os.getcwd())"
     # [claude code 2026-10-31] 補 --settings：收件匣輪詢 hook 2026-10-06 起只在旗標檔（隊長＝zat_lead.settings.json），
     # 本入口原本沒帶 → 後路隊長收不到隊員訊息。與 claude_main_wrapper.sh 的 CLAUDE_ARGS 同一份檔。
     # original: claude --model sonnet --dangerously-skip-permissions --append-system-prompt (Get-Content -Raw $roleFile)
-    claude --model sonnet --dangerously-skip-permissions --settings "C:/Users/your-user/agent-team/hooks/zat_lead.settings.json" --append-system-prompt (Get-Content -Raw $roleFile)
+    claude --model sonnet --dangerously-skip-permissions --settings "$ZatRootFwd/hooks/zat_lead.settings.json" --append-system-prompt (Get-Content -Raw $roleFile)
 }
 finally {
     # 收尾：關掉所有隊員視窗（sid-based 殺，不留孤兒）+ 清 nonce/role

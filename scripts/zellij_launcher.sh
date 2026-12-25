@@ -1,12 +1,14 @@
 #!/bin/bash
 # zellij_launcher.sh — 攔截 zellij 啟動，先跑每日版本檢查再 exec
-# 安裝方式：.bashrc 加 `alias zellij=/c/Users/your-user/agent-team/scripts/zellij_launcher.sh`
+# 安裝方式：.bashrc 加 `alias zellij="<repo>/scripts/zellij_launcher.sh"`
 
-ZJ=/c/Users/your-user/bin/zellij.exe
-bash /c/Users/your-user/agent-team/scripts/version_check.sh 2>/dev/null || true
+# ZAT_ROOT：本 repo 根目錄（環境變數 ZAT_ROOT 可覆寫；否則以本腳本位置推導，不再寫死部署路徑）
+export ZAT_ROOT="${ZAT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+ZJ=$HOME/bin/zellij.exe
+bash "${ZAT_ROOT}/scripts/version_check.sh" 2>/dev/null || true
 
 run_zellij() {
-    local lab=/d/Users/your-user/Desktop/AI_Agent/tool_ime_npu_lab
+    local lab="${IME_NPU_LAB:-/d/Users/your-user/Desktop/AI_Agent/tool_ime_npu_lab}"   # 選配的私人 lab 整合：可用環境變數 IME_NPU_LAB 覆寫，檔案不存在即自動跳過
     local python="$lab/.venv/Scripts/python.exe"
     local proxy="$lab/pty_npu_proxy.py"
     if [[ ${IME_NPU_NO_PROXY:-} != 1 && ${IME_NPU_IN_PROXY:-} != 1 && -x "$python" && -f "$proxy" ]]; then

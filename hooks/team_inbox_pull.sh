@@ -17,10 +17,10 @@ export PYTHONIOENCODING=utf-8
 [ "${CLAUDE_ZELLIJ_ROLE:-}" = "main" ] || { echo '{}'; exit 0; }
 
 SESSION_TAG="${ZELLIJ_SESSION_NAME}"
-NONCE_FILE="/c/Users/your-user/.claude/.team_session_nonce_${SESSION_TAG}"
-SEEN_FILE="/c/Users/your-user/.claude/.inbox_seen_${SESSION_TAG}"
-LAST_FILE="/c/Users/your-user/.claude/.inbox_lastrun_${SESSION_TAG}"
-DB="/c/Users/your-user/.claude-peers.db"
+NONCE_FILE="$HOME/.claude/.team_session_nonce_${SESSION_TAG}"
+SEEN_FILE="$HOME/.claude/.inbox_seen_${SESSION_TAG}"
+LAST_FILE="$HOME/.claude/.inbox_lastrun_${SESSION_TAG}"
+DB="$HOME/.claude-peers.db"
 
 NONCE=""
 [ -f "$NONCE_FILE" ] && NONCE=$(cat "$NONCE_FILE" 2>/dev/null | tr -d '\r\n')

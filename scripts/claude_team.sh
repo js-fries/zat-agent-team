@@ -21,6 +21,8 @@ if [ -z "$ZELLIJ_SESSION_NAME" ]; then
 fi
 
 # 最多 7 個隊員（+ MAIN = 8 人 Team，2 列 × 4 格）
+# ZAT_ROOT：本 repo 根目錄（環境變數 ZAT_ROOT 可覆寫；否則以本腳本位置推導，不再寫死部署路徑）
+ZAT_ROOT="${ZAT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 NAMES=(alpha beta gamma delta epsilon zeta eta theta iota kappa lambda)
 MAX_TEAMMATES=7
 
@@ -47,7 +49,7 @@ for p in panes:
 
 # [claude code 2026-05-31] name→pane_id 狀態檔（免 channel 模式核心）。
 # 在建立時就記下 pane_id，tell/read/close 直接查表，不再受 OSC title 亂碼影響。
-_panes_file() { echo "/c/Users/your-user/.claude/.team_panes_${ZELLIJ_SESSION_NAME}"; }
+_panes_file() { echo "$HOME/.claude/.team_panes_${ZELLIJ_SESSION_NAME}"; }
 _panes_set() {  # <name> <pane_id>
     local f; f=$(_panes_file)
     touch "$f" 2>/dev/null
@@ -127,7 +129,7 @@ cmd_add() {
         exit 4
     fi
     # 重名檢查 2：broker 層級 — 本 session nonce 下不可有同名隊員
-    local _nf="/c/Users/your-user/.claude/.team_session_nonce_${ZELLIJ_SESSION_NAME}"
+    local _nf="$HOME/.claude/.team_session_nonce_${ZELLIJ_SESSION_NAME}"
     local _nonce=""
     [ -f "$_nf" ] && _nonce=$(cat "$_nf" 2>/dev/null | tr -d '\r\n')
     if [ -n "$_nonce" ]; then
@@ -173,7 +175,7 @@ for p in data:
     fi
     # 讀本 session 的 nonce（main_wrapper 啟動時寫入「.team_session_nonce_<SESSION>」）
     # 隊員 set_summary 帶上 nonce，所有就緒判定靠 nonce 比對，避開跨 session 殘留 peer 誤判
-    local NONCE_FILE="/c/Users/your-user/.claude/.team_session_nonce_${ZELLIJ_SESSION_NAME}"
+    local NONCE_FILE="$HOME/.claude/.team_session_nonce_${ZELLIJ_SESSION_NAME}"
     local NONCE=""
     if [ -f "$NONCE_FILE" ]; then
         NONCE=$(cat "$NONCE_FILE" 2>/dev/null | tr -d '\r\n')
@@ -254,9 +256,9 @@ for p in panes:
     # [claude code 2026-06-09] MCP allow-list：與 PS7 claude 包裝一致 —— 停用的 MCP server
     # 不在 teammate pane spawn（每個 pane 省用量）。disabled 旗標對 CC 引擎無效，只有
     # --strict-mcp-config + allow-list 可靠。.claude.json 不動。檔案不存在則退回原行為。
-    PYTHONIOENCODING=utf-8 python /c/Users/your-user/.claude/scripts/generate-active-mcp.py >> /c/Users/your-user/.claude/.mcp_active.log 2>&1 || true
+    PYTHONIOENCODING=utf-8 python "$HOME/.claude/scripts/generate-active-mcp.py" >> "$HOME/.claude/.mcp_active.log" 2>&1 || true
     _MCP_FLAGS=""
-    [ -s /c/Users/your-user/.claude/active-mcp.json ] && _MCP_FLAGS="--strict-mcp-config --mcp-config=C:/Users/your-user/.claude/active-mcp.json"
+    [ -s "$HOME/.claude/active-mcp.json" ] && _MCP_FLAGS="--strict-mcp-config --mcp-config=$(cygpath -m "$HOME/.claude/active-mcp.json" 2>/dev/null || echo "$HOME/.claude/active-mcp.json")"
     zellij action new-pane --name "$name" --close-on-exit --cwd "$WORK_DIR" -- bash -lc \
         "export CLAUDE_ZELLIJ_ROLE=teammate; claude --model sonnet $_MCP_FLAGS --dangerously-skip-permissions --append-system-prompt \"$role\""
     # 解析剛建好的 pane id：用 before/after diff 找新 pane（不依賴 name/title 匹配，避免 OSC 覆蓋競態）
@@ -316,7 +318,7 @@ elif len(new_ids) > 1:
         return 0
     fi
     # [claude code 2026-05-31] 完全脫鉤 claude-peers：就緒偵測改「螢幕偵測 ❯ prompt」，不輪詢 broker、不送 set_summary。
-    source /c/Users/your-user/agent-team/lib/zj_action.sh 2>/dev/null
+    source "${ZAT_ROOT}/lib/zj_action.sh" 2>/dev/null
     # 先用 max terminal-id 取本隊員 pane_id（順序建立最可靠，MAIN 永遠是最小的 0）→ rename + 持久化
     local _pid
     _pid=$(zellij action list-panes 2>/dev/null | grep -oE '^terminal_[0-9]+' | grep -oE '[0-9]+' | sort -n | tail -1)
@@ -354,8 +356,8 @@ cmd_wait_ready() {
     local names=("$@")
     [ ${#names[@]} -eq 0 ] && { echo "ERROR: wait-ready 需要至少一個隊員名稱" >&2; return 1; }
 
-    source /c/Users/your-user/agent-team/lib/zj_action.sh
-    local NONCE_FILE="/c/Users/your-user/.claude/.team_session_nonce_${ZELLIJ_SESSION_NAME}"
+    source "${ZAT_ROOT}/lib/zj_action.sh"
+    local NONCE_FILE="$HOME/.claude/.team_session_nonce_${ZELLIJ_SESSION_NAME}"
     local NONCE=""
     [ -f "$NONCE_FILE" ] && NONCE=$(cat "$NONCE_FILE" 2>/dev/null | tr -d '\r\n')
     [ -z "$NONCE" ] && NONCE="UNKNOWN"
@@ -489,7 +491,7 @@ cmd_balance() {
     local cnt
     cnt=$(zellij action dump-layout 2>/dev/null | grep -oE 'size="[0-9]+%"' | grep -c .)
     if [ "${cnt:-0}" -ge 2 ] && [ "${cnt:-0}" -le 4 ]; then
-        source /c/Users/your-user/agent-team/lib/equalize_panes.sh 2>/dev/null || { echo "ERROR: 找不到 equalize_panes.sh" >&2; return 1; }
+        source "${ZAT_ROOT}/lib/equalize_panes.sh" 2>/dev/null || { echo "ERROR: 找不到 equalize_panes.sh" >&2; return 1; }
         equalize_panes "zellij" "$ZELLIJ_SESSION_NAME"
         echo "已均分版面（單列 ${cnt} 格等寬）"
     else
@@ -624,8 +626,8 @@ cmd_list() {
 
 cmd_status() {
     # 即時狀態面板：融合 broker 資料 + pane 握手狀態
-    source /c/Users/your-user/agent-team/lib/zj_action.sh
-    local _nf="/c/Users/your-user/.claude/.team_session_nonce_${ZELLIJ_SESSION_NAME}"
+    source "${ZAT_ROOT}/lib/zj_action.sh"
+    local _nf="$HOME/.claude/.team_session_nonce_${ZELLIJ_SESSION_NAME}"
     local _nonce=""
     [ -f "$_nf" ] && _nonce=$(cat "$_nf" 2>/dev/null | tr -d '\r\n')
     if [ -z "$_nonce" ]; then
@@ -723,7 +725,7 @@ for p in data:
 
 cmd_inbox() {
     # 印 broker 訊息落地的 jsonl（本 session、今日）
-    local LD="/c/Users/your-user/.claude/team_logs/${ZELLIJ_SESSION_NAME}/$(date +%Y%m%d).jsonl"
+    local LD="$HOME/.claude/team_logs/${ZELLIJ_SESSION_NAME}/$(date +%Y%m%d).jsonl"
     if [ ! -f "$LD" ]; then
         echo "(尚無訊息: $LD)"; return
     fi

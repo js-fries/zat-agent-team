@@ -31,7 +31,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash /c/Users/your-user/agent-team/hooks/zat_inbox_poll.sh",
+            "command": "bash \"${ZAT_ROOT:-$HOME/agent-team}/hooks/zat_inbox_poll.sh\"",
             "timeout": 20
           }
         ]
@@ -43,7 +43,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash /c/Users/your-user/agent-team/hooks/zat_inbox_poll.sh",
+            "command": "bash \"${ZAT_ROOT:-$HOME/agent-team}/hooks/zat_inbox_poll.sh\"",
             "timeout": 8
           }
         ]

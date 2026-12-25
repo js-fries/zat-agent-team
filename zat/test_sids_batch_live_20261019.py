@@ -2,8 +2,8 @@
 字串後必跑）：起一個 node.exe 帶 --session-id <uuid>，必須抓到它、假 uuid 必須為空。
 2026-10-19：單元測試用假 PS 輸出全綠、真程序卻抓 0 個（單引號內 `t 不展成 tab），就是這支抓到的。
 注意 node 的 -e 之後要先放 `--`，否則 --session-id 被當 node 選項直接退出。"""
-import subprocess, sys, time, uuid
-sys.path.insert(0, r"C:/Users/your-user/agent-team/zat")
+import os, subprocess, sys, time, uuid
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import backend
 
 sid = str(uuid.uuid4())

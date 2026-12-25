@@ -2,8 +2,10 @@
 # version_check.sh — 背景非阻塞檢查 zellij 新版
 # 每日至多一次（靠 cache timestamp），不阻塞啟動
 
-CACHE=/c/Users/your-user/.claude/.zellij_version_check
-ZJ=/c/Users/your-user/bin/zellij.exe
+# ZAT_ROOT：本 repo 根目錄（環境變數 ZAT_ROOT 可覆寫；否則以本腳本位置推導，不再寫死部署路徑）
+ZAT_ROOT="${ZAT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+CACHE=$HOME/.claude/.zellij_version_check
+ZJ=$HOME/bin/zellij.exe
 TODAY=$(date +%Y-%m-%d)
 
 [ -f "$CACHE" ] && LAST=$(head -1 "$CACHE" 2>/dev/null) || LAST=""
@@ -21,5 +23,5 @@ echo "$TODAY" > "$CACHE"
 
 if [ "$CURRENT" != "$LATEST" ]; then
     echo -e "\033[33m[zellij update]\033[0m 目前 $CURRENT → 新版 $LATEST"
-    echo "  更新指令：bash /c/Users/your-user/agent-team/scripts/zellij_update.sh"
+    echo "  更新指令：bash \"${ZAT_ROOT}/scripts/zellij_update.sh\""
 fi

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # zat-send <對方名> "訊息" —— C 短碼包裝（ZAT_REPLY_HINT=short 時後綴指向此指令）。
-# 等價：python /c/Users/your-user/agent-team/zat/zat.py send --from $CLAUDE_ZAT_AGENT --to <對方名> --msg "訊息"
+# 等價：python <repo>/zat/zat.py send --from $CLAUDE_ZAT_AGENT --to <對方名> --msg "訊息"
 # 身分只認環境 CLAUDE_ZAT_AGENT（teamops spawn／claude_main_wrapper.sh export）；
 # 未設即報錯、不猜 MAIN，避免冒名或誤投。ZAT_PY 可覆寫 zat.py 路徑（測試/搬家用）。
 set -euo pipefail
@@ -17,5 +17,5 @@ shift
 # 命令字以 python 為準（Win11 慣例）；無 python 的環境（Linux）才退 python3。
 py=python
 command -v python >/dev/null 2>&1 || py=python3
-exec "$py" "${ZAT_PY:-/c/Users/your-user/agent-team/zat/zat.py}" send \
+exec "$py" "${ZAT_PY:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/zat/zat.py}" send \
   --from "$CLAUDE_ZAT_AGENT" --to "$to" --msg="$*"
