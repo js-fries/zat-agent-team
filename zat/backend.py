@@ -711,7 +711,7 @@ class WindowBackend:
 
         if self._host_available():
             # host_launcher：在視窗 bash 裡跑 ConPTY host，host 再 spawn `bash -l launcher`（含 claude）。
-            host_py = "/c/Users/your-user/agent-team/zat/zat_pty_host.py"
+            host_py = "/" + os.path.join(os.path.dirname(os.path.abspath(__file__)), "zat_pty_host.py").replace(":", "").replace("\\", "/")
             host_launcher = launcher.replace(".sh", "_host.sh")
             host_cmd = (f"python {host_py} --agent {spec.agent_id} --session '{self.session}' "
                         f"-- bash -l '{launcher_unix}'")

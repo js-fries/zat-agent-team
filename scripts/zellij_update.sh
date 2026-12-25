@@ -3,9 +3,11 @@
 # 設計原則：使用者明確執行才動作（紅燈閘門）；smoke test 失敗自動回滾
 
 set -e
-ZJ=/c/Users/your-user/bin/zellij.exe
-BACKUP_DIR=/c/Users/your-user/agent-team/.backup
-SMOKE=/c/Users/your-user/agent-team/smoke-test.sh
+ZJ=$HOME/bin/zellij.exe
+# ZAT_ROOT：本 repo 根目錄（環境變數 ZAT_ROOT 可覆寫；否則以本腳本位置推導，不再寫死部署路徑）
+ZAT_ROOT="${ZAT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+BACKUP_DIR=${ZAT_ROOT}/.backup
+SMOKE=${ZAT_ROOT}/smoke-test.sh
 
 # --yes/-y：自動確認（給 Dashboard 背景更新用，無 TTY 不能互動 read）
 ASSUME_YES=0
@@ -89,8 +91,8 @@ if bash "$SMOKE"; then
     echo -e "\033[32m更新成功\033[0m: $CURRENT → $NEW_VER"
     echo "ZJSTATUS success $CURRENT -> $NEW_VER"
     # 更新 VERSION
-    sed -i "s/^zellij_verified=.*/zellij_verified=$NEW_VER/" /c/Users/your-user/agent-team/VERSION
-    sed -i "s/^last_verified_date=.*/last_verified_date=$(date +%Y-%m-%d)/" /c/Users/your-user/agent-team/VERSION
+    sed -i "s/^zellij_verified=.*/zellij_verified=$NEW_VER/" ${ZAT_ROOT}/VERSION
+    sed -i "s/^last_verified_date=.*/last_verified_date=$(date +%Y-%m-%d)/" ${ZAT_ROOT}/VERSION
 else
     echo ""
     echo -e "\033[31mSmoke test 失敗，自動回滾\033[0m"

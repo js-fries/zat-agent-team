@@ -10,7 +10,7 @@ POLL_INTERVAL=2
 NAMES_POOL=(alpha beta gamma delta epsilon zeta eta theta iota kappa lambda)
 BROKER=http://localhost:7899
 SESSION_TAG="${ZELLIJ_SESSION_NAME:-no_session}"
-NONCE_FILE="/c/Users/your-user/.claude/.team_session_nonce_${SESSION_TAG}"
+NONCE_FILE="$HOME/.claude/.team_session_nonce_${SESSION_TAG}"
 
 input=$(cat)
 cmd=$(echo "$input" | python -c "import json,sys; print(json.loads(sys.stdin.read()).get('tool_input',{}).get('command','') or '')" 2>/dev/null)
@@ -93,7 +93,7 @@ if [ ${#failed[@]} -eq 0 ]; then
 elif [ ${#acked[@]} -gt 0 ]; then
     ctx=$(printf "[Team Handshake PARTIAL] session #%s\n通過：\n%b\n失敗（不可派工，請重新 add 或請使用者重啟 zellij）：\n%b" "$NONCE" "$ok_lines" "$fail_lines")
 else
-    ctx=$(printf "[Team Handshake FAILED] session #%s\n所有隊員交握失敗：\n%b\n常見原因：\n  1. dev-channels dialog 未過 → 看 watchdog log /c/Users/your-user/.claude/.pane_enter_watchdog_%s.log\n  2. weekly limit 用完 → 隊員無法 inference 呼叫 set_summary\n  3. claude-peers MCP server 未啟動\n禁止派工，請告知使用者並等待修復。" "$NONCE" "$fail_lines" "$SESSION_TAG")
+    ctx=$(printf "[Team Handshake FAILED] session #%s\n所有隊員交握失敗：\n%b\n常見原因：\n  1. dev-channels dialog 未過 → 看 watchdog log $HOME/.claude/.pane_enter_watchdog_%s.log\n  2. weekly limit 用完 → 隊員無法 inference 呼叫 set_summary\n  3. claude-peers MCP server 未啟動\n禁止派工，請告知使用者並等待修復。" "$NONCE" "$fail_lines" "$SESSION_TAG")
 fi
 
 python -c "import json,sys; print(json.dumps({'hookSpecificOutput':{'hookEventName':'PostToolUse','additionalContext':sys.argv[1]}}))" "$ctx"

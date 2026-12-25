@@ -4,8 +4,8 @@
 # 修正：sqlite3 CLI 在 Windows git-bash 不一定有 → 改純 python sqlite3
 set -u
 SESSION_TAG="${ZELLIJ_SESSION_NAME:-no_session}"
-LOG_DIR="/c/Users/your-user/.claude/team_logs/${SESSION_TAG}"
-DB="/c/Users/your-user/.claude-peers.db"
+LOG_DIR="$HOME/.claude/team_logs/${SESSION_TAG}"
+DB="$HOME/.claude-peers.db"
 STATE_FILE="${LOG_DIR}/.last_msg_id"
 mkdir -p "$LOG_DIR"
 [ -s "$STATE_FILE" ] || echo 0 > "$STATE_FILE"

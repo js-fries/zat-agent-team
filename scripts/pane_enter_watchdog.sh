@@ -17,11 +17,13 @@ set -u
 export LC_ALL=C.UTF-8
 export LANG=C.UTF-8
 
-ZJ=/c/Users/your-user/bin/zellij.exe
-source /c/Users/your-user/agent-team/lib/zj_action.sh
+# ZAT_ROOT：本 repo 根目錄（環境變數 ZAT_ROOT 可覆寫；否則以本腳本位置推導，不再寫死部署路徑）
+ZAT_ROOT="${ZAT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+ZJ=$HOME/bin/zellij.exe
+source ${ZAT_ROOT}/lib/zj_action.sh
 # log 路徑加 session 後綴：避免兩個 zellij session 並發寫亂同一檔案
 SESSION_TAG="${ZELLIJ_SESSION_NAME:-no_session}"
-LOG="/c/Users/your-user/.claude/.pane_enter_watchdog_${SESSION_TAG}.log"
+LOG="$HOME/.claude/.pane_enter_watchdog_${SESSION_TAG}.log"
 MAX_RUNTIME=1800   # 30 分鐘
 PER_PANE_DURATION=60  # 每個新 pane 處理窗口（秒）：持續按 Enter 直到 broker register 或超時
 SCAN_INTERVAL=2

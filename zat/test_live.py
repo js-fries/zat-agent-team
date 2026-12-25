@@ -1,7 +1,7 @@
 """zat zellij 互動層實測（對真實背景 session，用假指令 pane，不燒 claude）。
 用法：python test_live.py <session>
 """
-import sys, time
+import os, sys, time
 import zellij_adapter as zj
 
 S = sys.argv[1] if len(sys.argv) > 1 else "zat-selftest"
@@ -29,7 +29,7 @@ check("max_terminal_id 初始", mt0 is not None, f"(={mt0})")
 # 3. new_pane（假指令）+ before/after diff 解析 pane_id
 before = zj.pane_ids_snapshot(S)
 # 用 cat 當 REPL：echo marker 後 cat 回顯 stdin，可驗證 write_chars 送達（sleep 不回顯）
-zj.new_pane("worker1", r"C:\Users\your-user", ["bash", "-lc", "echo ZAT_READY_MARKER; cat"],
+zj.new_pane("worker1", os.path.expanduser("~"), ["bash", "-lc", "echo ZAT_READY_MARKER; cat"],
             session=S, close_on_exit=True)
 time.sleep(1.5)
 new_pid = None

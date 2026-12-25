@@ -5,8 +5,8 @@
 set -u
 ACTION="${1:?save|restore}"
 SESSION_TAG="${ZELLIJ_SESSION_NAME:-no_session}"
-STATE="/c/Users/your-user/.claude/team_state_${SESSION_TAG}.json"
-NONCE_FILE="/c/Users/your-user/.claude/.team_session_nonce_${SESSION_TAG}"
+STATE="$HOME/.claude/team_state_${SESSION_TAG}.json"
+NONCE_FILE="$HOME/.claude/.team_session_nonce_${SESSION_TAG}"
 
 case "$ACTION" in
 save)

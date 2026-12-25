@@ -15,11 +15,11 @@ export LC_ALL=C.UTF-8 LANG=C.UTF-8 PYTHONIOENCODING=utf-8
 SESS="${ZELLIJ_SESSION_NAME:-${ZAT_SESSION:-}}"
 [ -n "$SESS" ] || { echo '{}'; exit 0; }
 
-ZAT=/c/Users/your-user/agent-team/zat/zat.py
+ZAT="${ZAT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}/zat/zat.py"
 [ -f "$ZAT" ] || { echo '{}'; exit 0; }
 
 AGENT="$CLAUDE_ZAT_AGENT"
-LAST="/c/Users/your-user/.claude/.zat_poll_last_${SESS}_${AGENT}"
+LAST="$HOME/.claude/.zat_poll_last_${SESS}_${AGENT}"
 
 # 讀 hook 事件名（回傳的 hookEventName 必須對應）
 # [claude code 2026-09-30] 事件名改用 bash regex 取，不再為這一步起 python（高負載時冷啟動要數秒）

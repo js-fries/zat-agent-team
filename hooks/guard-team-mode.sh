@@ -4,7 +4,7 @@
 set -e
 [ -n "$ZELLIJ_SESSION_NAME" ] || exit 0  # 不在 zellij → 走原生，放行
 # [claude code] 2026-06-02: 原生模式旗標。存在 → 放行原生 Agent/TeamCreate/Task
-[ -f "/c/Users/your-user/.claude/.zat_native_mode" ] && exit 0
+[ -f "$HOME/.claude/.zat_native_mode" ] && exit 0
 # 在 zellij 內 + 無原生旗標 → 擋原生 Agent/TeamCreate/Task，強迫走 zat CLI
 
 cat <<'EOF'

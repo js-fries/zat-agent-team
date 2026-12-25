@@ -19,7 +19,7 @@ INPUT=$(cat 2>/dev/null)
 [ -n "${CLAUDE_ZAT_AGENT:-}" ] || { exit 0; }
 SESS="${ZELLIJ_SESSION_NAME:-${ZAT_SESSION:-}}"
 [ -n "$SESS" ] || { exit 0; }
-ZAT=/c/Users/your-user/agent-team/zat/zat.py
+ZAT="${ZAT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}/zat/zat.py"
 [ -f "$ZAT" ] || { exit 0; }
 
 # exit 讓路（2026-07-16）：使用者已下達離開指令（exit-mark 寫 flag、exit-execute 1s 後
@@ -31,9 +31,9 @@ ZAT=/c/Users/your-user/agent-team/zat/zat.py
 # 只讓自己 session 的 exit 讓路；別團隊的 exit 不該讓本 session 靜默。
 # 舊全域檔名一併認（相容過渡：舊 flag 若殘留仍讓路，不會誤 block）。
 _ST="${ZELLIJ_SESSION_NAME:-${ZAT_SESSION:-no_session}}"
-[ -f "/c/Users/your-user/.claude/.exit_pending_${_ST}" ] && exit 0
-[ -f "/c/Users/your-user/.claude/.exit_pending" ] && exit 0
-for _MK in "/c/Users/your-user/.claude/.exit_executing_${_ST}" "/c/Users/your-user/.claude/.exit_executing"; do
+[ -f "$HOME/.claude/.exit_pending_${_ST}" ] && exit 0
+[ -f "$HOME/.claude/.exit_pending" ] && exit 0
+for _MK in "$HOME/.claude/.exit_executing_${_ST}" "$HOME/.claude/.exit_executing"; do
     if [ -f "$_MK" ] && [ -n "$(find "$_MK" -mmin -1 2>/dev/null)" ]; then exit 0; fi
 done
 

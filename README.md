@@ -22,18 +22,17 @@ ZAT 掛載在 Zellij 上運作，**使用前請先下載並安裝 Zellij**：
 | **lib/** | 共用 helper（**zj_action.sh** 封裝 action API） |
 | **smoke-test.sh** | 驗證 zellij + 套件相容性 |
 | **VERSION** | 已驗證相容的 zellij 版本 |
-| **.backup/** | zellij binary 備份（更新失敗自動回滾用） |
 
 ## 引用關係
 
-- **layout claude-solo.kdl** 直接 call `agent-team/scripts/claude_main_wrapper.sh`
-- **`.claude/settings.json`** 的 hook 路徑仍指向 `.claude/`，那邊是 shim，exec 到 `agent-team/hooks/`
-- **`.claude/zellij/layouts/`** 這個位置已淘汰，實機 layout 在 agent-team/layouts/（從 `~/.config/zellij/layouts/claude-solo.kdl` 改引到這）
+- **layout claude-solo.kdl**（`layouts/`）的 pane 直接 call `scripts/claude_main_wrapper.sh`。zellij 以名稱解析 layout，實際讀取位置是 zellij 的 layout 目錄（`~/.config/zellij/layouts/`）——使用前先把 `layouts/claude-solo.kdl` 複製或 symlink 到該目錄；**`.claude/zellij/layouts/`** 這個位置已淘汰
+- **`.claude/settings.json`** 的 hook 路徑指向 `.claude/` 下的 shim（由 `scripts/install_shims.sh` 建立），shim 再 exec 到本 repo 的 `hooks/`
+- 路徑不寫死部署位置：shell 腳本以自身位置推導 repo 根目錄（環境變數 `ZAT_ROOT` 可覆寫），使用者層級的狀態檔一律走 `$HOME/.claude/`
 
 ## 更新 zellij
 
 ```bash
-bash /c/Users/your-user/agent-team/scripts/zellij_update.sh
+bash scripts/zellij_update.sh
 ```
 
 會：備份 binary → 下載新版 → 替換 → smoke test → **失敗自動回滾**。
@@ -47,5 +46,5 @@ bash /c/Users/your-user/agent-team/scripts/zellij_update.sh
 若 `.claude/` 的 shim 被洗掉，重建 shim：
 
 ```bash
-bash /c/Users/your-user/agent-team/scripts/install_shims.sh
+bash scripts/install_shims.sh
 ```

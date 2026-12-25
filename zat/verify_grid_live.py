@@ -15,7 +15,7 @@ import layout  # noqa: E402
 
 S = sys.argv[1]
 N = int(sys.argv[2]) if len(sys.argv) > 2 else 7
-CWD = r"C:\Users\your-user"
+CWD = os.path.expanduser("~")
 
 
 def show_grid(tag):

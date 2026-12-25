@@ -16,7 +16,7 @@ SESSION_TAG="${ZELLIJ_SESSION_NAME:-no_session}"
 
 case "$PROMPT" in
     exit|quit|/exit|/quit|bye|/bye)
-        touch "/c/Users/your-user/.claude/.exit_pending_${SESSION_TAG}"
+        touch "$HOME/.claude/.exit_pending_${SESSION_TAG}"
         ;;
 esac
 exit 0

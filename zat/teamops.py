@@ -199,10 +199,11 @@ def _ensure_trusted(cwd: str) -> bool:
 def _ensure_memory_pool_junction(cwd: str) -> bool:
     """[antigravity 2026-09-14] 確保隊員工作目錄之 Claude Code 專案目錄已接入共用神經元記憶池。
     若 ~/.claude/projects/<cwd_slug>/memory 尚不存在，自動建立指向總庫
-    ~/.claude/projects/C--Users-your-user/memory 的 NTFS Junction。純新增旁路，任何異常不擋 spawn。"""
+    ~/.claude/projects/<home 編碼>/memory 的 NTFS Junction。純新增旁路，任何異常不擋 spawn。"""
     try:
         home = os.path.expanduser("~")
-        target = os.path.join(home, ".claude", "projects", "C--Users-your-user", "memory")
+        pool = _cc_project_dir(home, os.path.join(home, ".claude", "projects"))
+        target = os.path.join(pool, "memory") if pool else ""
         pdir = _cc_project_dir(cwd, os.path.join(home, ".claude", "projects"))
         if not pdir or not os.path.isdir(target):
             return False
@@ -259,7 +260,20 @@ def _nonce(session: str) -> str:
         return "UNKNOWN"
 
 
-_ZAT_PY = "/c/Users/your-user/agent-team/zat/zat.py"
+def _zat_root_unix() -> str:
+    """repo 根目錄（POSIX 形，供嵌入 bash 指令字串用）。
+    環境變數 ZAT_ROOT 可覆寫；否則以本檔位置推導（本檔位於 <root>/zat/）。"""
+    env = os.environ.get("ZAT_ROOT", "").strip()
+    if env:
+        return env.replace("\\", "/").rstrip("/")
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if len(root) >= 2 and root[1] == ":":
+        return "/" + root[0].lower() + root[2:].replace("\\", "/")
+    return root.replace("\\", "/")
+
+
+_ZAT_ROOT = _zat_root_unix()
+_ZAT_PY = _ZAT_ROOT + "/zat/zat.py"
 
 
 def _unix_path(p: str) -> str:
@@ -286,8 +300,8 @@ def _report_rule() -> str:
 
 def _reply_env() -> str:
     if _short_reply():
-        return "export ZAT_REPLY_HINT=short; export PATH=/c/Users/your-user/agent-team/scripts:$PATH; "
-    return "export ZAT_REPLY_HINT=full; "
+        return f"export ZAT_REPLY_HINT=short; export ZAT_ROOT={_ZAT_ROOT}; export PATH={_ZAT_ROOT}/scripts:$PATH; "
+    return f"export ZAT_REPLY_HINT=full; export ZAT_ROOT={_ZAT_ROOT}; "
 
 
 def _role_text(name: str, nonce: str, main_cwd: str, branch: str, work_dir: str) -> str:
@@ -575,7 +589,7 @@ def _active_mcp_flag() -> str:
     add 與 resume 共用，避免重複。"""
     _active = os.path.join(os.path.expanduser("~"), ".claude", "active-mcp.json")
     try:
-        cp = subprocess.run(["python", "C:/Users/your-user/.claude/scripts/generate-active-mcp.py"],
+        cp = subprocess.run(["python", os.path.join(os.path.expanduser("~"), ".claude", "scripts", "generate-active-mcp.py")],
                             timeout=30, capture_output=True, text=True)
         if cp.returncode != 0:
             print(f"[zat] WARNING: generate-active-mcp.py 失敗（rc={cp.returncode}），"
@@ -583,7 +597,7 @@ def _active_mcp_flag() -> str:
     except Exception as e:
         print(f"[zat] WARNING: generate-active-mcp.py 執行失敗（{e}），沿用既有 active-mcp.json")
     if os.path.exists(_active) and os.path.getsize(_active) > 0:
-        return "--strict-mcp-config --mcp-config=C:/Users/your-user/.claude/active-mcp.json "
+        return "--strict-mcp-config --mcp-config=" + _active.replace("\\", "/") + " "
     return ""
 
 
@@ -721,7 +735,7 @@ def _add_impl(session: str, name: str, model: str = "sonnet", no_wait: bool = Fa
                   # coder/tester/integrator）——與各專案 .claude/continuity.json 的 roles
                   # 鍵值本來就約定同名，不需另外映射。
                   f"export CLAUDE_CONTINUITY_ROLE={shlex.quote(name)}; "
-                  f"claude --session-id {tm_session_id} --model {shlex.quote(model)} {_mcp} --settings /c/Users/your-user/agent-team/hooks/zat_hooks.settings.json "  # [claude code 2026-10-06] zat 輪詢 hook 改由本旗標檔帶入（已自全域 settings.json 移除）
+                  f"claude --session-id {tm_session_id} --model {shlex.quote(model)} {_mcp} --settings {_ZAT_ROOT}/hooks/zat_hooks.settings.json "  # [claude code 2026-10-06] zat 輪詢 hook 改由本旗標檔帶入（已自全域 settings.json 移除）
                   
                   f"--dangerously-skip-permissions "
                   f"--append-system-prompt \"$(cat '{_unix_path(rolefile)}')\"{init_prompt}")
@@ -1255,7 +1269,7 @@ SEND_FINISHING_WAIT = 15.0
 SEND_WAIT_POLL = 1.5
 _UNDELIVERED_HINT = ("[zat] ⚠️ 未投遞：訊息在 {to} 的收件箱但對方閒置、沒有 hook 會來領。"
                      "請勿重送同一則（會重複）；等對方畫面出現 ❯ 後執行 "
-                     "python /c/Users/your-user/agent-team/zat/zat.py flush {to}\n"
+                     "python " + _ZAT_PY + " flush {to}\n"
                      "DELIVERY=queued to={to} reason=idle_no_hook action=zat flush {to}")
 
 
@@ -1745,8 +1759,8 @@ def resolve_pick_kind(n: int) -> str:
         return "interrupted"
 
 
-_ZAT_LAUNCHER = "/c/Users/your-user/agent-team/scripts/zellij_launcher.sh"   # 與桌面捷徑「Zellij Claude Team」同一支
-_WT_EXE = r"C:\Users\your-user\AppData\Local\Microsoft\WindowsApps\wt.exe"
+_ZAT_LAUNCHER = _ZAT_ROOT + "/scripts/zellij_launcher.sh"   # 與桌面捷徑「Zellij Claude Team」同一支
+_WT_EXE = os.path.join(os.environ.get("USERPROFILE") or os.path.expanduser("~"), r"AppData\Local\Microsoft\WindowsApps\wt.exe")
 
 
 def show_live_cmd(target_session: str) -> list[str]:
@@ -2014,7 +2028,7 @@ def resume(session: str, from_session: str | None = None,
                       f"export ZAT_BACKEND={_be(session).name()}; {_reply_env()}"
                       # 同 add()（2026-08-25）：續航 manifest 角色綁定，resume 沿用同一個 name。
                       f"export CLAUDE_CONTINUITY_ROLE={shlex.quote(name)}; "
-                      f"claude --session-id {new_sid} --model {shlex.quote(model)} {mcp_flag} --settings /c/Users/your-user/agent-team/hooks/zat_hooks.settings.json "  # [claude code 2026-10-06] zat 輪詢 hook 改由本旗標檔帶入（已自全域 settings.json 移除）
+                      f"claude --session-id {new_sid} --model {shlex.quote(model)} {mcp_flag} --settings {_ZAT_ROOT}/hooks/zat_hooks.settings.json "  # [claude code 2026-10-06] zat 輪詢 hook 改由本旗標檔帶入（已自全域 settings.json 移除）
                       
                       f"--dangerously-skip-permissions "
                       f"--append-system-prompt \"$(cat '{_unix_path(rolefile)}')\"{init_prompt}")

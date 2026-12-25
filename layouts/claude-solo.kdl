@@ -1,0 +1,19 @@
+// claude-solo.kdl — ZAT 隊長（MAIN）單人 session 版面
+//
+// 用途：`zellij --layout claude-solo`（或經 scripts/zellij_launcher.sh 的
+// `attach --create … --default-layout claude-solo`）開出的 session，第一個 pane
+// 直接執行本 repo 的隊長 wrapper；隊員 pane 之後由 zat 動態新增，不在本版面內。
+//
+// 安裝：zellij 以「名稱」解析 layout，實際讀取位置是 zellij 的 layout 目錄
+// （~/.config/zellij/layouts/）。使用前請把本檔複製或 symlink 到該目錄：
+//   cp layouts/claude-solo.kdl ~/.config/zellij/layouts/
+// pane 指令以 repo 根目錄為相對基準；若啟動 zellij 時的 cwd 不在 repo 根目錄，
+// 請把下方 args 改成 claude_main_wrapper.sh 的絕對路徑。
+
+layout {
+    tab name="main" {
+        pane command="bash" {
+            args "scripts/claude_main_wrapper.sh"
+        }
+    }
+}

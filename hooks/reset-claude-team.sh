@@ -13,13 +13,13 @@ MODE="${1:-interactive}"
 BROKER=http://localhost:7899
 SELF_PID=$$
 SESSION_TAG="${ZELLIJ_SESSION_NAME:-no_session}"
-NONCE_DIR=/c/Users/your-user/.claude
+NONCE_DIR=$HOME/.claude
 
 # 收集所有「目前活著的 session 對應的 nonce」集合
 # - scan .team_session_nonce_<session> 檔
 # - 過濾條件：對應的 zellij session 仍在 list-sessions 中（用 EXITED 標記排除）
 _active_nonces() {
-    local zj=/c/Users/your-user/bin/zellij.exe
+    local zj=$HOME/bin/zellij.exe
     # 用 --no-formatting，過濾掉 (EXITED ...) 的死 session
     local sessions
     sessions=$("$zj" list-sessions -n 2>/dev/null | grep -v '(EXITED' | awk '{print $1}' | grep -v '^$' || true)
@@ -121,7 +121,7 @@ _clean_stale_files() {
     find "$NONCE_DIR" -maxdepth 1 -name '.exit_executing*' -mmin +60 -delete 2>/dev/null || true
     find "$NONCE_DIR" -maxdepth 1 -name '.team_active' -mmin +60 -delete 2>/dev/null || true
     # log 檔對應 session 已不存在 → 刪
-    local zj=/c/Users/your-user/bin/zellij.exe
+    local zj=$HOME/bin/zellij.exe
     local sessions
     sessions=$("$zj" list-sessions -n 2>/dev/null | grep -v '(EXITED' | awk '{print $1}' | grep -v '^$' || true)
     for f in "$NONCE_DIR"/.pane_enter_watchdog_*.log; do
@@ -172,7 +172,7 @@ case "$MODE" in
     exit 0
     ;;
 --hard)
-    /c/Users/your-user/bin/zellij.exe kill-all-sessions -y 2>/dev/null || true
+    $HOME/bin/zellij.exe kill-all-sessions -y 2>/dev/null || true
     pkill -f "claude-peers-mcp" 2>/dev/null || true
     pwsh -NoLogo -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | Where-Object { \$_.CommandLine -match 'anthropic-ai.claude-code.*cli\.js' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force -ErrorAction SilentlyContinue }" 2>/dev/null || true
     pwsh -NoLogo -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='bash.exe'\" | Where-Object { \$_.CommandLine -match 'pane_enter_watchdog' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force -ErrorAction SilentlyContinue }" 2>/dev/null || true
@@ -182,7 +182,7 @@ case "$MODE" in
     ;;
 *)
     echo "[1/5] kill all zellij..."
-    /c/Users/your-user/bin/zellij.exe kill-all-sessions -y 2>/dev/null || true
+    $HOME/bin/zellij.exe kill-all-sessions -y 2>/dev/null || true
     echo "[2/5] kill broker..."
     pkill -f "claude-peers-mcp" 2>/dev/null || true
     echo "[3/5] kill all claude CLIs..."

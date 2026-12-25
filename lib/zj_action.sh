@@ -1,7 +1,7 @@
 #!/bin/bash
 # zj_action.sh — zellij action API 薄封裝層
 # 集中處理 Windows 路徑、write 轉義、版本差異；之後 zellij 升級若破壞 API 只改這裡
-ZJ="${ZJ:-/c/Users/your-user/bin/zellij.exe}"
+ZJ="${ZJ:-$HOME/bin/zellij.exe}"
 
 zj()              { "$ZJ" "$@"; }
 zj_action()       { "$ZJ" action "$@"; }

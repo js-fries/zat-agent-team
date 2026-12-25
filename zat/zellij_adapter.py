@@ -11,7 +11,7 @@ import json
 import subprocess
 
 # zellij 執行檔：可用 ZAT_ZELLIJ 覆蓋，預設使用者既有路徑
-ZELLIJ = os.environ.get("ZAT_ZELLIJ", r"C:\Users\your-user\bin\zellij.exe")
+ZELLIJ = os.environ.get("ZAT_ZELLIJ", os.path.join(os.path.expanduser("~"), "bin", "zellij.exe"))
 
 # 控制字元（送進 pane 用 action write <decimal-byte>）
 ESC = 27
